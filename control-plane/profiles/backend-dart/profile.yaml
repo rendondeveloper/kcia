@@ -70,6 +70,4 @@ adapters:
     instructions:
       - ".ai/generated/profiles/backend-dart/**"
 validation:
-  required_commands: [test, lint]
   optional_commands: [build]
-  retry_limit: 3

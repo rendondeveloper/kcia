@@ -33,9 +33,12 @@ from kcia.waves.blocked import (
 from kcia.waves.definitions import WaveDefinition, get_wave, load_waves
 from kcia.waves.prompts import build_prompt, build_prompt_with_stats
 from kcia.waves.session import Session, context_dir, load_manifest, runs_dir
+from kcia.waves.progress import PhaseChange
+from kcia.waves.repair_loop import effective_repair_config, run_repair_loop
 from kcia.waves.validation import (
     build_validation_plan,
     empty_suite_retry_message,
+    format_validation_failures,
     matches_empty_suite,
     run_validation,
 )
@@ -182,6 +185,7 @@ def retry_wave(
     *,
     on_event: Callable[[StreamEvent], None] | None = None,
     on_wave_start: Callable[..., None] | None = None,
+    on_phase: Callable[[PhaseChange], None] | None = None,
     should_cancel: Callable[[], bool] | None = None,
 ) -> WaveResult:
     session.set_wave_status(wave_id, "pending")
@@ -192,6 +196,7 @@ def retry_wave(
         force=True,
         on_event=on_event,
         on_wave_start=on_wave_start,
+        on_phase=on_phase,
         should_cancel=should_cancel,
     )
 
@@ -271,6 +276,7 @@ def run_wave(
     provider_runner: ProviderRunner | None = None,
     on_event: Callable[[StreamEvent], None] | None = None,
     on_wave_start: Callable[..., None] | None = None,
+    on_phase: Callable[[PhaseChange], None] | None = None,
     skip_approval: bool = False,
     should_cancel: Callable[[], bool] | None = None,
 ) -> WaveResult:
@@ -288,6 +294,7 @@ def run_wave(
                 validation_error=validation_error,
                 provider_runner=provider_runner,
                 on_wave_start=on_wave_start,
+                on_phase=on_phase,
                 skip_approval=skip_approval,
                 should_cancel=should_cancel,
                 on_event=on_event,
@@ -428,78 +435,18 @@ def run_wave(
         output_path = _write_wave_outputs(wave, session, result.output_text)  # type: ignore[attr-defined]
 
         if wave.validation == "required":
-            manifest = load_manifest(session.repo_root)
-            if manifest is None:
-                raise RuntimeError("manifest required for validation but missing; run `kcia init`")
-            plan = build_validation_plan(
+            _run_wave_validation(
+                wave,
                 session,
-                manifest,
-                touched=[session.repo_root],
-                repo_root=session.repo_root,
+                agent,
+                usage,
+                attempts,
+                wave_id,
+                runner,
+                on_event=on_event,
+                should_cancel=should_cancel,
+                on_phase=on_phase,
             )
-            retry_limit = 3
-            current_error = current_validation_error
-            for _ in range(retry_limit):
-                report = run_validation(plan, retry_limit=1)
-                if report.success:
-                    break
-                current_error = _format_validation_failures(report)
-                failed_profiles = {failure.step.profile_id for failure in report.failures}
-                if wave.id != "implementation":
-                    raise RuntimeError(current_error)
-                retry_prompt, _ = build_prompt_with_stats(
-                    wave,
-                    session,
-                    validation_error=current_error,
-                )
-                prompt_path = _write_prompt_file(session, wave_id, attempts, retry_prompt)
-                def make_retry_request(
-                    target: AgentTarget,
-                    target_adapter: ProviderAdapter,
-                ) -> RunRequest:
-                    mcp_config = _render_mcp_config(session, wave, target.provider)
-                    mcp_tools = (
-                        allowed_tools_for_role(session.repo_root, wave.agent)
-                        if mcp_config
-                        else None
-                    )
-                    return RunRequest(
-                        prompt=retry_prompt,
-                        model=target.model,
-                        mcp_config=mcp_config,
-                        mcp_tools=mcp_tools,
-                        allow_edits=wave.allow_edits,
-                        stream=target_adapter.capabilities.supports_streaming,
-                        workspace_dirs=[session.repo_root],
-                        session_id=None,
-                        resume=False,
-                        effort=target.effort,
-                        allowed_tools=None,
-                        disallowed_tools=None,
-                        cwd=session.repo_root,
-                        edit_scope=wave.edit_scope or None,
-                    )
-
-                result = _run_agent_request(
-                    agent,
-                    make_retry_request,
-                    operation_id=f"wave:{wave_id}:validation",
-                    runner=runner,
-                    on_event=on_event,
-                    should_cancel=should_cancel,
-                )
-                _raise_if_cancelled(wave, result)
-                usage.add(result)
-                _write_wave_outputs(wave, session, result.output_text)  # type: ignore[attr-defined]
-                plan = build_validation_plan(
-                    session,
-                    manifest,
-                    touched=[session.repo_root],
-                    repo_root=session.repo_root,
-                )
-                plan = [step for step in plan if step.profile_id in failed_profiles]
-            else:
-                raise RuntimeError(current_error or "validation failed")
 
         finished_at = _now_iso()
         session.set_wave_status(
@@ -614,6 +561,7 @@ def run_wave_for_profile(
     provider_runner: ProviderRunner | None,
     validation_error: str | None,
     on_event: Callable[[StreamEvent], None] | None,
+    on_phase: Callable[[PhaseChange], None] | None,
     should_cancel: Callable[[], bool] | None,
     save_lock: threading.Lock,
 ) -> WaveResult:
@@ -781,99 +729,31 @@ def run_wave_for_profile(
         # Validation (implementation wave) is performed per-profile so failures
         # remain isolated.
         if wave.validation == "required":
-            manifest = load_manifest(session.repo_root)
-            if manifest is None:
-                raise RuntimeError(
-                    "manifest required for validation but missing; run `kcia init`"
-                )
-
-            plan = build_validation_plan(
+            profile_usage = _Usage()
+            _run_wave_validation(
+                wave,
                 session,
-                manifest,
-                touched=[session.repo_root],
-                repo_root=session.repo_root,
-            )
-            plan = [step for step in plan if step.profile_id == profile.profile_id]
-
-            retry_limit = 3
-            current_error = validation_error
-            for _ in range(retry_limit):
-                report = run_validation(plan, retry_limit=1)
-                if report.success:
-                    break
-
-                current_error = _format_validation_failures(report)
-                retry_prompt, _ = build_prompt_with_stats(
-                    wave,
-                    session,
-                    validation_error=current_error,
-                    active_profile_ids_override=[profile.profile_id],
-                )
-                with save_lock:
-                    prompt_path = _write_prompt_file(
-                        session,
-                        f"{wave_id}-{profile.profile_id}",
-                        attempts,
-                        retry_prompt,
-                    )
-
-                def make_retry_request(
-                    target: AgentTarget,
-                    target_adapter: ProviderAdapter,
-                ) -> RunRequest:
-                    mcp_config = _render_mcp_config(session, wave, target.provider)
-                    mcp_tools = (
-                        allowed_tools_for_role(session.repo_root, wave.agent)
-                        if mcp_config
-                        else None
-                    )
-                    return RunRequest(
-                        prompt=retry_prompt,
-                        model=target.model,
-                        mcp_config=mcp_config,
-                        mcp_tools=mcp_tools,
-                        allow_edits=wave.allow_edits,
-                        stream=target_adapter.capabilities.supports_streaming,
-                        workspace_dirs=workspace_dirs,
-                        session_id=None,
-                        resume=False,
-                        effort=target.effort,
-                        allowed_tools=None,
-                        disallowed_tools=None,
-                        cwd=cwd,
-                        edit_scope=wave.edit_scope or None,
-                    )
-
-                result = _run_agent_request(
-                    agent,
-                    make_retry_request,
-                    operation_id=f"wave:{wave_id}:{profile.profile_id}:validation",
-                    runner=runner,
-                    on_event=on_event,
-                    should_cancel=should_cancel,
-                )
-                _raise_if_cancelled(wave, result)
-                output_path = _write_wave_outputs_profile(
+                agent,
+                profile_usage,
+                attempts,
+                wave_id,
+                runner,
+                on_event=on_event,
+                should_cancel=should_cancel,
+                on_phase=on_phase,
+                profile_id=profile.profile_id,
+                active_profile_ids_override=[profile.profile_id],
+                workspace_dirs=workspace_dirs,
+                cwd=cwd,
+                save_lock=save_lock,
+                output_writer=lambda text: _write_wave_outputs_profile(
                     wave=wave,
                     session=session,
                     profile_id=profile.profile_id,
-                    output_text=result.output_text,  # type: ignore[attr-defined]
+                    output_text=text,
                     wave_id=wave_id,
-                )
-
-                plan = build_validation_plan(
-                    session,
-                    manifest,
-                    touched=[session.repo_root],
-                    repo_root=session.repo_root,
-                )
-                plan = [
-                    step
-                    for step in plan
-                    if step.profile_id == profile.profile_id
-                ]
-            else:
-                raise RuntimeError(current_error or "validation failed")
+                ),
+            )
 
         with save_lock:
             session.set_profile_wave_status(
@@ -1103,6 +983,7 @@ def _run_multi_profile_wave(
     validation_error: str | None,
     provider_runner: ProviderRunner | None,
     on_wave_start: Callable[..., None] | None,
+    on_phase: Callable[[PhaseChange], None] | None,
     skip_approval: bool,
     should_cancel: Callable[[], bool] | None,
     on_event: Callable[[StreamEvent], None] | None,
@@ -1194,6 +1075,7 @@ def _run_multi_profile_wave(
                             on_event=_on_event_for_profile(
                                 exec_entry.profile_id, on_event
                             ),
+                            on_phase=on_phase,
                             should_cancel=should_cancel,
                             save_lock=save_lock,
                         ),
@@ -1361,19 +1243,154 @@ def _context_exists(path: Path) -> bool:
 
 
 def _format_validation_failures(report: object) -> str:
-    lines = ["validation failed:"]
-    for failure in report.failures:  # type: ignore[attr-defined]
-        if matches_empty_suite(failure):
-            lines.append(
-                f"- profile {failure.step.profile_id} ({failure.step.command_name}): "
-                f"{empty_suite_retry_message(failure)}"
-            )
-            continue
-        lines.append(
-            f"- profile {failure.step.profile_id} ({failure.step.command_name}): "
-            f"exit {failure.exit_code}\n{failure.output}"
+    return format_validation_failures(report)  # type: ignore[arg-type]
+
+
+def _run_wave_validation(
+    wave: WaveDefinition,
+    session: Session,
+    agent: ResolvedAgent,
+    usage: _Usage,
+    attempts: int,
+    wave_id: str,
+    runner: ProviderRunner,
+    *,
+    on_event: Callable[[StreamEvent], None] | None,
+    should_cancel: Callable[[], bool] | None,
+    on_phase: Callable[[PhaseChange], None] | None,
+    profile_id: str | None = None,
+    active_profile_ids_override: list[str] | None = None,
+    workspace_dirs: list[Path] | None = None,
+    cwd: Path | None = None,
+    save_lock: threading.Lock | None = None,
+    output_writer: Callable[[str], Path | None] | None = None,
+) -> None:
+    from kcia.profiles.inheritance import resolve_inheritance
+    from kcia.profiles.loader import load_registry
+
+    manifest = load_manifest(session.repo_root)
+    if manifest is None:
+        raise RuntimeError("manifest required for validation but missing; run `kcia init`")
+
+    scope = wave.repair_loop.scope if wave.repair_loop else "all"
+    profile_validation: dict | None = None
+    if profile_id:
+        registry = load_registry(session.repo_root)
+        if profile_id in registry.profiles:
+            profile_validation = resolve_inheritance(profile_id, registry).validation
+
+    repair_config = effective_repair_config(wave, profile_validation)
+    only_profiles = {profile_id} if profile_id else None
+    work_dirs = workspace_dirs or [session.repo_root]
+    work_cwd = cwd or session.repo_root
+
+    def plan_factory(failed_profiles: set[str] | None) -> list:
+        plan = build_validation_plan(
+            session,
+            manifest,
+            touched=[session.repo_root],
+            repo_root=session.repo_root,
+            scope=scope,
+            only_profiles=only_profiles,
         )
-    return "\n".join(lines)
+        if failed_profiles:
+            plan = [step for step in plan if step.profile_id in failed_profiles]
+        return plan
+
+    def repair(error_text: str, round_no: int) -> object:
+        retry_prompt, _ = build_prompt_with_stats(
+            wave,
+            session,
+            validation_error=error_text,
+            active_profile_ids_override=active_profile_ids_override,
+            repair_round=round_no,
+        )
+        prompt_key = f"{wave_id}-{profile_id}" if profile_id else wave_id
+        if save_lock:
+            with save_lock:
+                _write_prompt_file(session, prompt_key, attempts, retry_prompt)
+        else:
+            _write_prompt_file(session, prompt_key, attempts, retry_prompt)
+
+        def make_retry_request(
+            target: AgentTarget,
+            target_adapter: ProviderAdapter,
+        ) -> RunRequest:
+            mcp_config = _render_mcp_config(session, wave, target.provider)
+            mcp_tools = (
+                allowed_tools_for_role(session.repo_root, wave.agent)
+                if mcp_config
+                else None
+            )
+            return RunRequest(
+                prompt=retry_prompt,
+                model=target.model,
+                mcp_config=mcp_config,
+                mcp_tools=mcp_tools,
+                allow_edits=wave.allow_edits,
+                stream=target_adapter.capabilities.supports_streaming,
+                workspace_dirs=work_dirs,
+                session_id=None,
+                resume=False,
+                effort=target.effort,
+                allowed_tools=None,
+                disallowed_tools=None,
+                cwd=work_cwd,
+                edit_scope=wave.edit_scope or None,
+            )
+
+        op = (
+            f"wave:{wave_id}:{profile_id}:validation"
+            if profile_id
+            else f"wave:{wave_id}:validation"
+        )
+        repair_result = _run_agent_request(
+            agent,
+            make_retry_request,
+            operation_id=op,
+            runner=runner,
+            on_event=on_event,
+            should_cancel=should_cancel,
+        )
+        _raise_if_cancelled(wave, repair_result)
+        text = getattr(repair_result, "output_text", "") or ""
+        if output_writer is not None:
+            output_writer(text)
+        else:
+            _write_wave_outputs(wave, session, text)
+        return repair_result
+
+    if repair_config:
+        outcome = run_repair_loop(
+            wave=wave,
+            session=session,
+            manifest=manifest,
+            config=repair_config,
+            plan_factory=plan_factory,
+            repair=repair,
+            on_phase=on_phase,
+            should_cancel=should_cancel,
+            only_profiles=only_profiles,
+            profile_id=profile_id,
+            accumulate_usage=usage.add,
+        )
+        if outcome.last_error == "cancelled" or (should_cancel and should_cancel()):
+            raise WaveCancelled(wave)
+        if not outcome.success:
+            raise RuntimeError(outcome.last_error or "validation failed")
+        return
+
+    plan = plan_factory(None)
+    report = run_validation(
+        plan,
+        retry_limit=1,
+        only_profiles=only_profiles,
+        should_cancel=should_cancel,
+    )
+    if should_cancel and should_cancel():
+        raise WaveCancelled(wave)
+    if not report.success:
+        raise RuntimeError(format_validation_failures(report))
 
 
 def _now_iso() -> str:

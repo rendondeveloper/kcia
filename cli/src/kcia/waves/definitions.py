@@ -20,6 +20,13 @@ class BudgetConfig:
 
 
 @dataclass(frozen=True)
+class RepairLoopConfig:
+    max_rounds: int | None = None
+    stall_warning_rounds: int = 3
+    scope: str = "changed"
+
+
+@dataclass(frozen=True)
 class WaveDefinition:
     id: str
     order: int
@@ -36,6 +43,24 @@ class WaveDefinition:
     requires_approval: bool = False
     approval_shows: str | None = None
     include_history: bool = False
+    repair_loop: RepairLoopConfig | None = None
+
+
+def _parse_repair_loop(raw: object) -> RepairLoopConfig | None:
+    if not isinstance(raw, dict):
+        return None
+    max_rounds = raw.get("max_rounds")
+    if max_rounds is not None:
+        max_rounds = int(max_rounds)
+    stall = int(raw.get("stall_warning_rounds", 3))
+    scope = str(raw.get("scope", "changed"))
+    if scope not in ("changed", "all"):
+        scope = "changed"
+    return RepairLoopConfig(
+        max_rounds=max_rounds,
+        stall_warning_rounds=stall,
+        scope=scope,
+    )
 
 
 def waves_root() -> Path:
@@ -82,6 +107,7 @@ def load_waves() -> list[WaveDefinition]:
                 requires_approval=bool(raw.get("requires_approval", False)),
                 approval_shows=raw.get("approval_shows"),
                 include_history=bool(raw.get("include_history", False)),
+                repair_loop=_parse_repair_loop(raw.get("repair_loop")),
             )
         )
     return sorted(waves, key=lambda wave: wave.order)

@@ -35,7 +35,9 @@ def test_total_task_input_is_below_target(melos_session) -> None:
     # source-trust guardrail.
     # 17298 -> 17337: analysis wave states the execution-roots contract (roots
     # may narrow manifest roots, never widen) so the block validates up front.
-    assert total <= 17337
+    # 17337 -> 17604: implementation repair section and validation.md scoped-test
+    # guidance for the repair loop.
+    assert total <= 17604
     # Layout content exceeds phase-0; absolute cap until a trim pass elsewhere.
-    assert total <= PHASE0_TASK_TOKENS * 1.17
+    assert total <= PHASE0_TASK_TOKENS * 1.19
 

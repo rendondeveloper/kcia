@@ -42,6 +42,9 @@ waves:
     edit_scope: ["**"]
     requires: [analysis]
     validation: required
+    repair_loop:
+      stall_warning_rounds: 3
+      scope: changed
     # First wave that can touch code outside `.ai/`: the plan must be
     # approved by a person before continuing.
     requires_approval: true

@@ -24,7 +24,8 @@ from kcia.providers.base import (
 )
 from kcia.waves.definitions import load_waves
 from kcia.waves.prompts import build_prompt
-from kcia.waves.runner import _format_validation_failures, check_requires, run_wave
+from kcia.waves.runner import check_requires, run_wave
+from kcia.waves.validation import format_validation_failures
 from kcia.waves.session import Session, classify_input, session_path
 from kcia.waves.validation import (
     ValidationFailure,
@@ -326,6 +327,7 @@ def test_validation_plan_multi_profile_melos(git_repo: Path) -> None:
         Manifest.model_validate(manifest),
         touched=[git_repo / "packages"],
         repo_root=git_repo,
+        scope="all",
     )
     profile_ids = {step.profile_id for step in plan}
     assert "mobile-flutter" in profile_ids
@@ -341,16 +343,32 @@ def test_validation_retries_only_failed_profile() -> None:
         ValidationStep("a", Path("/tmp"), "lint", "false"),
         ValidationStep("b", Path("/tmp"), "lint", "true"),
     ]
-    with patch("kcia.waves.validation.subprocess.run") as mock_run:
-        mock_run.side_effect = [
-            subprocess.CompletedProcess(args="", returncode=1, stdout="", stderr="fail a"),
-            subprocess.CompletedProcess(args="", returncode=0, stdout="", stderr=""),
-            subprocess.CompletedProcess(args="", returncode=1, stdout="", stderr="fail a"),
-        ]
+    exit_codes = [1, 0, 1]
+
+    class _FakeStdout:
+        def readline(self) -> str:
+            return ""
+
+    class _FakeProc:
+        def __init__(self, returncode: int) -> None:
+            self.returncode = returncode
+            self.pid = 1000
+            self.stdout = _FakeStdout()
+
+        def poll(self) -> int | None:
+            return self.returncode
+
+        def wait(self) -> int:
+            return self.returncode
+
+    with patch(
+        "kcia.waves.validation.subprocess.Popen",
+        side_effect=[_FakeProc(code) for code in exit_codes],
+    ) as mock_popen:
         report = run_validation(plan, retry_limit=2)
     assert not report.success
     assert report.failures[0].step.profile_id == "a"
-    assert mock_run.call_count == 3
+    assert mock_popen.call_count == 3
 
 
 def test_lock_blocks_second_acquire(git_repo: Path) -> None:
@@ -415,7 +433,7 @@ def test_format_validation_failures_rewrites_empty_suite_as_scaffold_instruction
             )
         ],
     )
-    text = _format_validation_failures(report)
+    text = format_validation_failures(report)
     assert "No test suite exists yet for profile backend-dart" in text
     assert "create one covering the recent changes" in text
     assert "No test files were passed" not in text

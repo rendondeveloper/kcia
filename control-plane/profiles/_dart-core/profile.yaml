@@ -59,9 +59,14 @@ rules:
   require_descriptive_identifiers: true
   forbid_single_line_control_flow: true
 validation:
-  required_commands: [test, lint]
+  required_commands: [test, lint, verify]
   optional_commands: [build]
-  retry_limit: 3
+  test_file_globs:
+    - "test/**/*_test.dart"
+    - "integration_test/**/*_test.dart"
+  scoped_commands:
+    test: "dart test {test_files}"
+    verify: "dart test {test_files} && dart analyze"
   no_tests_signature:
     command: test
     exit_code: 65

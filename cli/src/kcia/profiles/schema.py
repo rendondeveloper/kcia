@@ -52,8 +52,23 @@ class EmptyTestSignature(BaseModel):
 class ValidationConfig(BaseModel):
     required_commands: list[str] = Field(default_factory=list)
     optional_commands: list[str] = Field(default_factory=list)
-    retry_limit: int = 3
+    retry_limit: int | None = None
+    test_file_globs: list[str] = Field(default_factory=list)
+    scoped_commands: dict[str, str] = Field(default_factory=dict)
     no_tests_signature: EmptyTestSignature | None = None
+
+    @model_validator(mode="after")
+    def validate_scoped_placeholders(self) -> ValidationConfig:
+        allowed = {"{test_files}"}
+        for name, template in self.scoped_commands.items():
+            if not isinstance(template, str):
+                raise ValueError(f"scoped_commands.{name} must be a string")
+            for match in re.finditer(r"\{[^}]+\}", template):
+                if match.group(0) not in allowed:
+                    raise ValueError(
+                        f"scoped_commands.{name}: unknown placeholder {match.group(0)}"
+                    )
+        return self
 
 
 class ReferenceSpec(BaseModel):

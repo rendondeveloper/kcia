@@ -53,6 +53,7 @@ def build_prompt_with_stats(
     validation_error: str | None = None,
     active_profile_ids_override: list[str] | None = None,
     plan_context_override: str | None = None,
+    repair_round: int | None = None,
 ) -> tuple[str, PromptStats]:
     repo_root = session.repo_root
     sections: list[tuple[float, str]] = []
@@ -202,6 +203,7 @@ def build_prompt_with_stats(
         wave.prompt_template,
         can_ask_questions=wave.can_ask_questions,
         validation_error=validation_error,
+        repair_round=repair_round,
     )
     add_section(
         "blocked-protocol",

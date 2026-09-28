@@ -359,6 +359,10 @@ class _ProgressReporter:
         if self._current is not None:
             self._current.note(text)
 
+    def phase(self, event) -> None:  # noqa: ANN001 - PhaseChange callback
+        if self._current is not None and hasattr(self._current, "phase"):
+            self._current.phase(event)
+
     def finish(self, *, failed: bool = False) -> None:
         if self._current is not None:
             self._current.finish(failed=failed)
@@ -466,6 +470,7 @@ def _retry_with_progress(session: Session, wave_id: str) -> None:
                 wave_id,
                 on_event=reporter.handle,
                 on_wave_start=reporter.start,
+                on_phase=reporter.phase,
                 should_cancel=cancel,
             )
         except ApprovalRequired as gate:
@@ -505,6 +510,7 @@ def _run_loop(
                 force=force,
                 on_event=reporter.handle,
                 on_wave_start=reporter.start,
+                on_phase=reporter.phase,
                 skip_approval=yes,
                 should_cancel=cancel,
             )
@@ -553,6 +559,7 @@ def _run_loop(
                 force=force,
                 on_event=reporter.handle,
                 on_wave_start=reporter.start,
+                on_phase=reporter.phase,
                 skip_approval=yes,
                 should_cancel=cancel,
             )
@@ -915,6 +922,11 @@ def work_list() -> None:
         )
         if tokens:
             line += f"\t{format_tokens(tokens)} tokens"
+        validation = state.get("validation") or {}
+        vphase = validation.get("phase")
+        if vphase and status == "running":
+            round_no = validation.get("round", 0)
+            line += f"\tvalidation: {vphase} (round {round_no})"
         if wave.requires_approval and status != "completed":
             line += "\t[approved]" if session.is_approved(wave.id) else "\t[needs approval]"
         typer.echo(line)

@@ -31,7 +31,7 @@ kcia is a **control plane + CLI** that generates per-repository guidance for cod
 - **Profile** — a technology package (`profile.yaml` + `references/` + `workflows/`) declaring detection rules, shell commands (`install`/`test`/`lint`/`verify`), coding rules, and adapter config. Profiles use single-parent inheritance via `extends`, capped at `MAX_INHERITANCE_DEPTH = 3`; abstract profiles (e.g. `_dart-core`) are inheritance-only and excluded from detection and `profile list`.
 - **Pack** — a directory of profiles with a `pack.yaml` listing them and a `kcia_min_version` gate. Without `pack.yaml`, every subdirectory containing `profile.yaml` is loaded.
 - **Agent roles** (`control-plane/agents/roles.yaml`) — exactly two, `planner` and `builder`. Do not introduce a third.
-- **Waves** (`control-plane/waves/waves.yaml`) — five ordered steps (understanding → analysis → documentation-init → implementation → documentation-final), each bound to an agent with `allow_edits` / `edit_scope` / `writes` constraints. Waves are declarative; the CLI runner does not exist yet.
+- **Waves** (`control-plane/waves/waves.yaml`) — five ordered steps (understanding → analysis → documentation-init → implementation → documentation-final), each bound to an agent with `allow_edits` / `edit_scope` / `writes` constraints. The `implementation` wave may declare a `repair_loop` block (optional `max_rounds`, `stall_warning_rounds`, `scope: changed|all`) so validation failures re-invoke the builder until checks pass; scoped test commands use profile `validation.scoped_commands` and `test_file_globs` when `scope` is `changed`.
 
 ### Profile resolution pipeline
 

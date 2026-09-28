@@ -201,8 +201,8 @@ def test_multi_profile_implementation_forwards_progress(
     from kcia.waves.validation import ValidationReport
 
     monkeypatch.setattr(
-        "kcia.waves.runner.run_validation",
-        lambda *args, **kwargs: ValidationReport(success=True),
+        "kcia.waves.runner._run_wave_validation",
+        lambda *args, **kwargs: None,
     )
     _write_plan(multi_profile_repo)
     session = _session_ready_for_implementation(multi_profile_repo)
@@ -242,8 +242,8 @@ def test_single_profile_execution_block_forwards_progress(
     from kcia.waves.validation import ValidationReport
 
     monkeypatch.setattr(
-        "kcia.waves.runner.run_validation",
-        lambda *args, **kwargs: ValidationReport(success=True),
+        "kcia.waves.runner._run_wave_validation",
+        lambda *args, **kwargs: None,
     )
     _write_single_profile_plan(multi_profile_repo)
     session = _session_ready_for_implementation(multi_profile_repo)

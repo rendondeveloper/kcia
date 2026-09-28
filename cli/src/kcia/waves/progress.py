@@ -14,7 +14,8 @@ import shutil
 import sys
 import threading
 import time
-from typing import Callable, TextIO
+from dataclasses import dataclass
+from typing import Callable, Literal, TextIO
 
 from kcia.providers.events import (
     FileRead,
@@ -29,6 +30,14 @@ from kcia.usage import format_duration, format_tokens
 _SPINNER_FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 _TICK = 0.1
 _PERIODIC_TICK = 2.0
+
+
+@dataclass(frozen=True)
+class PhaseChange:
+    phase: Literal["implementing", "testing", "repairing", "passed", "stalled"]
+    round: int
+    detail: str = ""
+    profile_id: str | None = None
 
 
 class WaveProgress:
@@ -57,6 +66,7 @@ class WaveProgress:
         self._stream = stream if stream is not None else sys.stderr
         self._tty = enabled if enabled is not None else self._stream.isatty()
         self._header = f"{wave_id} · {agent} · {provider}/{model}"
+        self._phase_suffix = ""
 
         self._activity = "thinking"
         self._tool_calls = 0
@@ -115,6 +125,26 @@ class WaveProgress:
         with self._lock:
             self._activity = text
 
+    def phase(self, event: PhaseChange) -> None:
+        """Record a validation/repair phase transition as a persistent line."""
+        prefix = {
+            "testing": "▶",
+            "repairing": "▶",
+            "passed": "✓",
+            "stalled": "⚠",
+            "implementing": "▶",
+        }.get(event.phase, "·")
+        line = f"{prefix} {event.phase} · round {event.round}"
+        if event.detail:
+            line += f" · {event.detail}"
+        self._write_line(line)
+        with self._lock:
+            self._phase_suffix = f" [{event.phase} · round {event.round}]"
+            if event.detail:
+                self._activity = event.detail
+            else:
+                self._activity = event.phase
+
     def finish(self, *, failed: bool = False) -> None:
         self._stop.set()
         if self._thread is not None:
@@ -167,7 +197,8 @@ class WaveProgress:
         suffix = f"{format_duration(elapsed)} · {calls} tools"
         if tokens:
             suffix += f" · {format_tokens(tokens)} tok"
-        return f"{spinner} {self._header} — {activity} · {suffix}"
+        header = f"{self._header}{self._phase_suffix}"
+        return f"{spinner} {header} — {activity} · {suffix}"
 
     def _render(self, text: str) -> None:
         columns = shutil.get_terminal_size((80, 24)).columns
@@ -255,6 +286,7 @@ class MultiWaveProgress:
         self._stream = stream if stream is not None else sys.stderr
         self._tty = enabled if enabled is not None else self._stream.isatty()
         self._header = f"{wave_id} · {agent} · {provider}/{model}"
+        self._phase_suffix: dict[str, str] = {pid: "" for pid in profile_ids}
         self._profile_ids = list(profile_ids)
         self._label_width = max((len(pid) for pid in self._profile_ids), default=0)
         self._slots = {profile_id: _LineState() for profile_id in self._profile_ids}
@@ -301,6 +333,27 @@ class MultiWaveProgress:
         with self._lock:
             for slot in self._slots.values():
                 slot.activity = text
+
+    def phase(self, event: PhaseChange) -> None:
+        pid = event.profile_id
+        prefix = {
+            "testing": "▶",
+            "repairing": "▶",
+            "passed": "✓",
+            "stalled": "⚠",
+            "implementing": "▶",
+        }.get(event.phase, "·")
+        line = f"{prefix} {event.phase} · round {event.round}"
+        if event.detail:
+            line += f" · {event.detail}"
+        if pid:
+            self._write_line(f"{pid}: {line}")
+            with self._lock:
+                self._phase_suffix[pid] = f" [{event.phase} · r{event.round}]"
+                if pid in self._slots:
+                    self._slots[pid].activity = event.detail or event.phase
+        else:
+            self._write_line(line)
 
     def finish(self, *, failed: bool = False) -> None:
         self._stop.set()
@@ -382,7 +435,8 @@ class MultiWaveProgress:
         if off_tty:
             return f"{spinner} {profile_id} — {activity} · {suffix}"
         label = profile_id.ljust(self._label_width)
-        return f"  {spinner} {label} {activity} · {suffix}"
+        phase = self._phase_suffix.get(profile_id, "")
+        return f"  {spinner} {label}{phase} {activity} · {suffix}"
 
     def _format_summary(self, profile_id: str, failed: bool) -> str:
         elapsed = self.elapsed

@@ -50,5 +50,6 @@ adapters:
     instructions:
       - ".ai/generated/profiles/web-flutter/**"
 validation:
-  required_commands: [test, lint]
-  retry_limit: 3
+  scoped_commands:
+    test: "flutter test {test_files}"
+    verify: "flutter test {test_files} && flutter analyze"

@@ -13,11 +13,16 @@ Report what you could not do; do not stop before trying.
 Implement the approved plan with minimal, tested changes.
 
 {% if validation_error %}
-Previous validation failed:
+## Repair after validation failure
+{% if repair_round %}Round {{ repair_round }}.{% endif %}
+
+Fix only what makes the failing checks pass. Do not re-implement the whole plan.
+
+**Never delete, skip, or weaken existing tests to make them pass** — fix the code
+under test. Only remove or change a test when the approved plan explicitly declares
+that test obsolete.
 
 ```
 {{ validation_error }}
 ```
-
-Fix only the failing profile scope before re-running validation.
 {% endif %}

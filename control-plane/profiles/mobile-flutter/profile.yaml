@@ -70,6 +70,7 @@ adapters:
     instructions:
       - ".ai/generated/profiles/mobile-flutter/**"
 validation:
-  required_commands: [test, lint]
   optional_commands: [build]
-  retry_limit: 3
+  scoped_commands:
+    test: "flutter test {test_files}"
+    verify: "flutter test {test_files} && flutter analyze"

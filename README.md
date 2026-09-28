@@ -1650,13 +1650,24 @@ After `implementation`, kcia builds a validation plan:
    validating every profile that consumes it
 3. take each profile's `validation.required_commands` and resolve the actual command
    (profile → `command_overrides` → manifest overrides)
-4. deduplicate by `(cwd, command)` and order lint before test before build
+4. when the wave's `repair_loop.scope` is `changed` (the default on `implementation`),
+   **lint** and **verify**'s lint half still run package-wide; **test** runs only on test
+   files changed in this cycle (vs the cycle's `base_branch` merge-base, plus uncommitted
+   and untracked files) and on paths listed in the plan's `affected_files.tests`. Profiles
+   may declare `validation.scoped_commands` with a `{test_files}` placeholder for this.
+   With no tests in scope and no declared test files, the test step is skipped.
+5. deduplicate by `(cwd, command)` and order lint before test before verify before build
 
 Each command runs **in its own profile's root**. This is the point: `flutter test` in a pure
 Dart package fails, so the test command is resolved per profile and never assumed globally.
-On failure only the failing profile is retried, up to 3 times, with the command's real
-output injected back into the builder's prompt. Profiles that already passed are never
-re-run.
+
+The `implementation` wave then runs a **validate → repair** loop until every step passes
+(or you interrupt with Ctrl-C / `kcia work abort`). There is no fixed retry cap by default;
+optional limits live in `waves.yaml` (`repair_loop.max_rounds`) and per profile
+(`validation.retry_limit`). On failure only the failing profile is re-validated; the
+builder gets the command output (full logs under `.ai/local/validation/`) and must fix
+the code — not weaken tests. Terminal progress shows phases (`testing`, `repairing`,
+`passed`) and `kcia work list` records `validation: repairing (round N)` while a wave runs.
 
 ### 8. Everything is auditable
 
@@ -1705,10 +1716,9 @@ Being honest about what the code does not yet do:
 - **Workflow files are not injected** into prompts yet, only references and rules.
 - **Sessions are not resumed** across waves — every wave is a fresh invocation, and the
   handoff happens through files.
-- **The runner does not track which files the wave actually changed.** It passes the
-  repository root as the touched path, so validation falls back to the session's active
-  profiles rather than narrowing to the edited ones. The per-path resolution above works
-  and is tested; the runner just does not feed it a precise list yet.
+- **Profile detection for validation still uses the session's active profiles** when the
+  runner does not have a precise touched-path list; scoped **test** commands use git diff
+  against the open cycle's base branch instead.
 
 ---
 
