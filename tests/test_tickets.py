@@ -9,19 +9,19 @@ from types import SimpleNamespace
 
 import pytest
 
-from kcia.config import save_repo_agents
-from kcia.integrations.tickets import atlassian_available, fetch_ticket
-from kcia.mcp.config import save_enabled
-from kcia.providers.base import (
+from agent_builder.config import save_repo_agents
+from agent_builder.integrations.tickets import atlassian_available, fetch_ticket
+from agent_builder.mcp.config import save_enabled
+from agent_builder.providers.base import (
     ProviderCapabilities,
     ProviderFailure,
     ProviderFailureKind,
     RunResult,
 )
-from kcia.waves.session import Session, context_dir
+from agent_builder.waves.session import Session, context_dir
 
 ROOT = Path(__file__).resolve().parents[1]
-KCIA = ROOT / ".venv" / "bin" / "kcia"
+CLI_BIN = ROOT / ".venv" / "bin" / "agent_builder"
 
 TICKET = """# PROJ-123 — Loader on launch
 
@@ -36,7 +36,7 @@ def repo(tmp_path: Path) -> Path:
     shutil.copytree(ROOT / "tests" / "fixtures" / "repos" / "melos_mono", target)
     subprocess.run(["git", "init", "-q", str(target)], check=True)
     subprocess.run(
-        [str(KCIA), "init", "--yes", "--path", str(target)], check=True, capture_output=True
+        [str(CLI_BIN), "init", "--yes", "--path", str(target)], check=True, capture_output=True
     )
     return target
 
@@ -73,7 +73,7 @@ def test_requires_the_atlassian_server(repo: Path) -> None:
     assert not atlassian_available(repo)
     result = fetch_ticket(repo, "PROJ-123", provider_runner=_runner(TICKET))
     assert not result.ok
-    assert "kcia mcp add atlassian" in (result.error or "")
+    assert "agent_builder mcp add atlassian" in (result.error or "")
 
 
 def test_writes_the_issue_into_the_task_context(repo: Path) -> None:
@@ -119,8 +119,8 @@ def test_fetch_ticket_falls_back_on_confirmed_quota_failure(repo: Path) -> None:
         return RunResult(output_text=TICKET, exit_code=0)
 
     with pytest.MonkeyPatch.context() as monkeypatch:
-        monkeypatch.setattr("kcia.integrations.tickets.get_adapter", _fake_adapter)
-        monkeypatch.setattr("kcia.execution.coordinator.get_adapter", _fake_adapter)
+        monkeypatch.setattr("agent_builder.integrations.tickets.get_adapter", _fake_adapter)
+        monkeypatch.setattr("agent_builder.execution.coordinator.get_adapter", _fake_adapter)
         result = fetch_ticket(repo, "PROJ-123", provider_runner=runner)
 
     assert result.ok
@@ -171,8 +171,8 @@ def test_a_provider_crash_is_reported_not_raised(repo: Path) -> None:
 
 def test_the_fetched_body_reaches_the_wave_prompt(repo: Path) -> None:
     """The whole point: ticket mode used to send only the key."""
-    from kcia.waves.definitions import get_wave
-    from kcia.waves.prompts import build_prompt
+    from agent_builder.waves.definitions import get_wave
+    from agent_builder.waves.prompts import build_prompt
 
     save_enabled(repo, {"atlassian": {}})
     Session.create(repo, text="PROJ-123", mode="ticket", ticket_key="PROJ-123")
@@ -185,8 +185,8 @@ def test_the_fetched_body_reaches_the_wave_prompt(repo: Path) -> None:
 
 def test_prompt_mode_never_reads_a_stale_ticket(repo: Path) -> None:
     """ticket.md is only injected in ticket mode, so a leftover file is inert."""
-    from kcia.waves.definitions import get_wave
-    from kcia.waves.prompts import build_prompt
+    from agent_builder.waves.definitions import get_wave
+    from agent_builder.waves.prompts import build_prompt
 
     context_dir(repo).mkdir(parents=True, exist_ok=True)
     (context_dir(repo) / "ticket.md").write_text(TICKET, encoding="utf-8")
@@ -199,7 +199,7 @@ def test_prompt_mode_never_reads_a_stale_ticket(repo: Path) -> None:
 def test_enabling_the_mcp_is_enough_to_classify_a_ticket(repo: Path) -> None:
     """Requiring a manifest edit too meant `task init IP-116` silently became a
     prompt whose text happened to be an issue key."""
-    from kcia.waves.session import classify_input, load_manifest_raw
+    from agent_builder.waves.session import classify_input, load_manifest_raw
 
     manifest = load_manifest_raw(repo)
     assert manifest["integrations"]["jira"]["enabled"] is False
@@ -221,7 +221,7 @@ def test_the_fetch_requests_the_read_only_tools(repo: Path) -> None:
 
 def test_the_fetch_streams_progress_events(repo: Path) -> None:
     """The fetch reports like a wave, instead of a static line for 12 seconds."""
-    from kcia.providers.events import ToolCallStart
+    from agent_builder.providers.events import ToolCallStart
 
     save_enabled(repo, {"atlassian": {}})
     seen: list = []

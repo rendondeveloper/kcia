@@ -45,7 +45,7 @@ Options:
   -h, --help                   Display help for command
 ```
 
-## kcia adapter mapping
+## agent_builder adapter mapping
 
 | `RunRequest` field | CLI flag |
 |---|---|
@@ -54,4 +54,4 @@ Options:
 | `resume` + `session_id` | `--resume <id>` |
 | `model` | `--model <model>` |
 
-The adapter implementation lives in `cli/src/kcia/providers/cursor.py`.
+The adapter implementation lives in `cli/src/agent_builder/providers/cursor.py`.

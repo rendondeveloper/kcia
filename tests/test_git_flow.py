@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from kcia.git.flow import branch_name, detect_base_branch, save_base_branch, slugify
+from agent_builder.git.flow import branch_name, detect_base_branch, save_base_branch, slugify
 
 
 def git(repo: Path, *args: str) -> None:
@@ -81,8 +81,8 @@ def test_branch_names_follow_git_flow() -> None:
 def test_cli_creates_the_branch_from_the_chosen_base(repo: Path, monkeypatch) -> None:
     from typer.testing import CliRunner
 
-    from kcia.main import app
-    from kcia.waves.session import Session
+    from agent_builder.main import app
+    from agent_builder.waves.session import Session
 
     Session.create(repo, text="IP-116", mode="ticket", ticket_key="IP-116", title="add the flow")
     git(repo, "branch", "develop")
@@ -96,7 +96,7 @@ def test_cli_creates_the_branch_from_the_chosen_base(repo: Path, monkeypatch) ->
 def test_cli_refuses_to_guess_the_base_without_a_tty(repo: Path, monkeypatch) -> None:
     from typer.testing import CliRunner
 
-    from kcia.main import app
+    from agent_builder.main import app
 
     git(repo, "branch", "develop")
     git(repo, "checkout", "-b", "feature/x")
@@ -109,13 +109,13 @@ def test_cli_refuses_to_guess_the_base_without_a_tty(repo: Path, monkeypatch) ->
 def test_cli_asks_and_remembers_the_base(repo: Path, monkeypatch) -> None:
     from typer.testing import CliRunner
 
-    from kcia.git.flow import load_flow
-    from kcia.main import app
+    from agent_builder.git.flow import load_flow
+    from agent_builder.main import app
 
     git(repo, "branch", "develop")
     git(repo, "checkout", "-b", "feature/x")
     monkeypatch.chdir(repo)
-    monkeypatch.setattr("kcia.commands.branch.interactive", lambda: True)
+    monkeypatch.setattr("agent_builder.commands.branch.interactive", lambda: True)
     result = CliRunner().invoke(app, ["branch", "start", "add a loader"], input="1\ny\n")
     assert result.exit_code == 0, result.output
     assert "1. develop" in result.output

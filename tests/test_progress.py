@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from kcia.providers.events import FileRead, FileWrite, TextDelta, ToolCallStart, UsageUpdate
-from kcia.waves.progress import MultiWaveProgress, StepProgress, WaveProgress
+from agent_builder.providers.events import FileRead, FileWrite, TextDelta, ToolCallStart, UsageUpdate
+from agent_builder.waves.progress import MultiWaveProgress, StepProgress, WaveProgress
 
 
 @pytest.fixture()
@@ -187,9 +187,9 @@ def test_context_manager_finishes_the_line() -> None:
 
 def test_run_wave_forwards_provider_events_and_announces_the_agent(git_repo) -> None:
     """The whole point: events must reach the reporter through run_wave."""
-    from kcia.providers.base import RunResult
-    from kcia.waves.runner import run_wave
-    from kcia.waves.session import Session
+    from agent_builder.providers.base import RunResult
+    from agent_builder.waves.runner import run_wave
+    from agent_builder.waves.session import Session
 
     Session.create(git_repo, text="fix bug", mode="prompt")
     session = Session.load(git_repo)
@@ -217,9 +217,9 @@ def test_run_wave_forwards_provider_events_and_announces_the_agent(git_repo) -> 
 
 def test_run_wave_still_accepts_runners_without_on_event(git_repo) -> None:
     """Older/simple runners take (adapter, req) only and must keep working."""
-    from kcia.providers.base import RunResult
-    from kcia.waves.runner import run_wave
-    from kcia.waves.session import Session
+    from agent_builder.providers.base import RunResult
+    from agent_builder.waves.runner import run_wave
+    from agent_builder.waves.session import Session
 
     Session.create(git_repo, text="fix bug", mode="prompt")
     session = Session.load(git_repo)
@@ -291,8 +291,8 @@ def test_step_progress_off_tty_without_periodic_stays_silent() -> None:
 
 
 def test_fetch_with_progress_enables_periodic_updates(monkeypatch, tmp_path: Path) -> None:
-    from kcia.commands.work import _fetch_with_progress
-    from kcia.integrations.tickets import FetchResult
+    from agent_builder.commands.work import _fetch_with_progress
+    from agent_builder.integrations.tickets import FetchResult
 
     captured: dict = {}
 
@@ -312,13 +312,13 @@ def test_fetch_with_progress_enables_periodic_updates(monkeypatch, tmp_path: Pat
         def handle(self, event: object) -> None:
             return None
 
-    monkeypatch.setattr("kcia.commands.work.WaveProgress", FakeProgress)
+    monkeypatch.setattr("agent_builder.commands.work.WaveProgress", FakeProgress)
     monkeypatch.setattr(
-        "kcia.commands.work.fetch_agent",
+        "agent_builder.commands.work.fetch_agent",
         lambda repo: type("Agent", (), {"provider": "cursor", "model": "x"})(),
     )
     monkeypatch.setattr(
-        "kcia.commands.work.fetch_ticket",
+        "agent_builder.commands.work.fetch_ticket",
         lambda *args, **kwargs: FetchResult(path=tmp_path / "ticket.md"),
     )
     _fetch_with_progress(tmp_path, "ABC-1")

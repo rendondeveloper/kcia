@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from kcia.cancel import Cancellation, interruptible
-from kcia.providers.base import ProviderCapabilities, RunRequest
-from kcia.providers.events import StreamState
-from kcia.providers.runner import RunnerLimits, run_provider
+from agent_builder.cancel import Cancellation, interruptible
+from agent_builder.providers.base import ProviderCapabilities, RunRequest
+from agent_builder.providers.events import StreamState
+from agent_builder.providers.runner import RunnerLimits, run_provider
 
 
 @dataclass
@@ -119,9 +119,9 @@ def test_interruptible_turns_sigint_into_a_request() -> None:
 
 
 def test_a_cancelled_wave_goes_back_to_pending(tmp_path: Path) -> None:
-    from kcia.providers.base import RunResult
-    from kcia.waves.runner import WaveCancelled, run_wave
-    from kcia.waves.session import Session
+    from agent_builder.providers.base import RunResult
+    from agent_builder.waves.runner import WaveCancelled, run_wave
+    from agent_builder.waves.session import Session
 
     repo = tmp_path / "repo"
     (repo / ".git").mkdir(parents=True)

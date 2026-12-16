@@ -5,6 +5,29 @@ entries are headed `## control-plane X.Y.Z`. See [RELEASING.md](RELEASING.md).
 
 ## Unreleased
 
+## 2.0.0 — 2026-12-16
+
+### Breaking
+
+- Renamed the project, Python distribution, and CLI command from `kcia` to `agent_builder`.
+  There is no backward compatibility: old command names, env vars (`KCIA_*`), config paths
+  (`~/.config/kcia`, `~/.local/share/kcia`), plugin group (`kcia.providers`), pack gate
+  (`kcia_min_version`), builtin pack (`kcia-builtin`), and Jira eligibility label (`kcia`) are
+  no longer recognized.
+- Install location and shim default to `~/tools/agent_builder` and `~/.local/bin/agent_builder`.
+- Environment overrides are `AGENT_BUILDER_HOME`, `AGENT_BUILDER_BIN`, `AGENT_BUILDER_REPO`,
+  `AGENT_BUILDER_REF`, and `AGENT_BUILDER_PROFILE_PATH`.
+
+### Migration
+
+- Re-run `agent_builder init --yes` in every repository that was initialized with kcia so
+  `.ai/manifest.yaml` and provider adapters are regenerated. `agent_builder doctor` reports
+  legacy kcia-generated outputs.
+
+### control-plane 2.0.0
+
+- Builtin pack renamed to `agent_builder-builtin`; pack schema uses `agent_builder_min_version`.
+
 ## 1.1.1 — 2026-09-25
 
 ### CLI and bundled MCP configuration

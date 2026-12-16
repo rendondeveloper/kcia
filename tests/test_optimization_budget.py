@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from kcia.waves.definitions import load_waves
-from kcia.waves.prompts import build_prompt_with_stats
+from agent_builder.waves.definitions import load_waves
+from agent_builder.waves.prompts import build_prompt_with_stats
 
 PHASE0_TASK_TOKENS = 14834
 
@@ -37,7 +37,8 @@ def test_total_task_input_is_below_target(melos_session) -> None:
     # may narrow manifest roots, never widen) so the block validates up front.
     # 17337 -> 17604: implementation repair section and validation.md scoped-test
     # guidance for the repair loop.
-    assert total <= 17604
+    # 17604 -> 17646: product rename `kcia` → `agent_builder` in control-plane copy.
+    assert total <= 17646
     # Layout content exceeds phase-0; absolute cap until a trim pass elsewhere.
     assert total <= PHASE0_TASK_TOKENS * 1.19
 

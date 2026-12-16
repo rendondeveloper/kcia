@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from kcia.waves.plan_metadata import PlanMetadata, load, parse_plan_metadata
+from agent_builder.waves.plan_metadata import PlanMetadata, load, parse_plan_metadata
 
 PLAN_WITH_METADATA = """# Plan
 

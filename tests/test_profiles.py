@@ -9,22 +9,22 @@ from pathlib import Path
 
 import pytest
 
-from kcia.profiles.detector import detect, find_candidate_dirs
-from kcia.profiles.inheritance import (
+from agent_builder.profiles.detector import detect, find_candidate_dirs
+from agent_builder.profiles.inheritance import (
     CircularInheritanceError,
     LoadedProfile,
     ProfileRegistry,
     ReferenceEntry,
     resolve_inheritance,
 )
-from kcia.profiles.loader import load_registry
-from kcia.profiles.schema import ProfileSpec, ReferenceSpec
+from agent_builder.profiles.loader import load_registry
+from agent_builder.profiles.schema import ProfileSpec, ReferenceSpec
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
 REPOS = FIXTURES / "repos"
 NODEPACK = FIXTURES / "packs" / "nodepack"
-KCIA = ROOT / ".venv" / "bin" / "kcia"
+CLI_BIN = ROOT / ".venv" / "bin" / "agent_builder"
 
 
 def _load_builtin_registry() -> ProfileRegistry:
@@ -40,7 +40,7 @@ def _detect_in(repo_name: str) -> list[tuple[str, str, str]]:
 
 def test_profile_list_shows_three_concrete_profiles() -> None:
     result = subprocess.run(
-        [str(KCIA), "profile", "list"],
+        [str(CLI_BIN), "profile", "list"],
         capture_output=True,
         text=True,
         cwd=ROOT,
@@ -53,7 +53,7 @@ def test_profile_list_shows_three_concrete_profiles() -> None:
 
 def test_profile_list_all_shows_four_including_abstract() -> None:
     result = subprocess.run(
-        [str(KCIA), "profile", "list", "--all"],
+        [str(CLI_BIN), "profile", "list", "--all"],
         capture_output=True,
         text=True,
         cwd=ROOT,
@@ -66,7 +66,7 @@ def test_profile_list_all_shows_four_including_abstract() -> None:
 
 def test_profile_show_inherits_dart_core_rules() -> None:
     result = subprocess.run(
-        [str(KCIA), "profile", "show", "mobile-flutter"],
+        [str(CLI_BIN), "profile", "show", "mobile-flutter"],
         capture_output=True,
         text=True,
         cwd=ROOT,
@@ -124,8 +124,8 @@ def test_detect_empty_repo_no_hits() -> None:
 
 def test_nodepack_extensibility_without_python_changes() -> None:
     repo = REPOS / "react_app"
-    previous = os.environ.get("KCIA_PROFILE_PATH")
-    os.environ["KCIA_PROFILE_PATH"] = str(NODEPACK)
+    previous = os.environ.get("AGENT_BUILDER_PROFILE_PATH")
+    os.environ["AGENT_BUILDER_PROFILE_PATH"] = str(NODEPACK)
     try:
         registry = load_registry(None)
         assert "react-app" in registry.profiles
@@ -133,15 +133,15 @@ def test_nodepack_extensibility_without_python_changes() -> None:
         assert any(h.profile_id == "react-app" and h.confidence == "high" for h in hits)
     finally:
         if previous is None:
-            os.environ.pop("KCIA_PROFILE_PATH", None)
+            os.environ.pop("AGENT_BUILDER_PROFILE_PATH", None)
         else:
-            os.environ["KCIA_PROFILE_PATH"] = previous
+            os.environ["AGENT_BUILDER_PROFILE_PATH"] = previous
 
 
 def test_scaffold_generates_valid_profile() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         result = subprocess.run(
-            [str(KCIA), "profile", "scaffold", "my-thing", "--extends", "_dart-core"],
+            [str(CLI_BIN), "profile", "scaffold", "my-thing", "--extends", "_dart-core"],
             capture_output=True,
             text=True,
             cwd=tmp,
@@ -149,7 +149,7 @@ def test_scaffold_generates_valid_profile() -> None:
         assert result.returncode == 0, result.stderr
         pack_dir = Path(tmp) / "my-thing"
         validate = subprocess.run(
-            [str(KCIA), "profile", "validate", str(pack_dir)],
+            [str(CLI_BIN), "profile", "validate", str(pack_dir)],
             capture_output=True,
             text=True,
             cwd=ROOT,
@@ -248,14 +248,14 @@ def test_backend_dart_inherits_empty_suite_signature() -> None:
 
 
 def test_nodepack_string_reference_derives_stem_tag() -> None:
-    previous = os.environ.get("KCIA_PROFILE_PATH")
-    os.environ["KCIA_PROFILE_PATH"] = str(NODEPACK)
+    previous = os.environ.get("AGENT_BUILDER_PROFILE_PATH")
+    os.environ["AGENT_BUILDER_PROFILE_PATH"] = str(NODEPACK)
     try:
         registry = load_registry(None)
         resolved = resolve_inheritance("react-app", registry)
         assert resolved.references[0].tags == ("coding",)
     finally:
         if previous is None:
-            os.environ.pop("KCIA_PROFILE_PATH", None)
+            os.environ.pop("AGENT_BUILDER_PROFILE_PATH", None)
         else:
-            os.environ["KCIA_PROFILE_PATH"] = previous
+            os.environ["AGENT_BUILDER_PROFILE_PATH"] = previous

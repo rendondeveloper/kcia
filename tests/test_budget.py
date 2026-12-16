@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from kcia.waves.budget import (
+from agent_builder.waves.budget import (
     CHARS_PER_TOKEN,
     PromptStats,
     SectionStat,

@@ -8,12 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from kcia.providers.base import RunResult
-from kcia.waves.runner import run_wave
-from kcia.waves.session import Session, context_dir
+from agent_builder.providers.base import RunResult
+from agent_builder.waves.runner import run_wave
+from agent_builder.waves.session import Session, context_dir
 
 ROOT = Path(__file__).resolve().parents[1]
-KCIA = ROOT / ".venv" / "bin" / "kcia"
+CLI_BIN = ROOT / ".venv" / "bin" / "agent_builder"
 MELOS_FIXTURE = ROOT / "tests" / "fixtures" / "repos" / "melos_mono"
 
 
@@ -22,7 +22,7 @@ def multi_profile_repo(tmp_path: Path) -> Path:
     repo = tmp_path / "melos_mono"
     shutil.copytree(MELOS_FIXTURE, repo)
     result = subprocess.run(
-        [str(KCIA), "init", "--yes", "--path", str(repo)],
+        [str(CLI_BIN), "init", "--yes", "--path", str(repo)],
         capture_output=True,
         text=True,
     )
@@ -188,7 +188,7 @@ execution:
 
 def _emit_read_and_finish(_adapter, req, *, on_event=None):
     assert on_event is not None, "multi-profile runs must forward on_event"
-    from kcia.providers.events import ToolCallStart
+    from agent_builder.providers.events import ToolCallStart
 
     on_event(ToolCallStart(name="Read", input_preview="lib/main.dart"))
     return RunResult(output_text="# done\n", exit_code=0)
@@ -197,11 +197,11 @@ def _emit_read_and_finish(_adapter, req, *, on_event=None):
 def test_multi_profile_implementation_forwards_progress(
     multi_profile_repo: Path, monkeypatch
 ) -> None:
-    from kcia.providers.events import ToolCallStart
-    from kcia.waves.validation import ValidationReport
+    from agent_builder.providers.events import ToolCallStart
+    from agent_builder.waves.validation import ValidationReport
 
     monkeypatch.setattr(
-        "kcia.waves.runner._run_wave_validation",
+        "agent_builder.waves.runner._run_wave_validation",
         lambda *args, **kwargs: None,
     )
     _write_plan(multi_profile_repo)
@@ -238,11 +238,11 @@ def test_multi_profile_implementation_forwards_progress(
 def test_single_profile_execution_block_forwards_progress(
     multi_profile_repo: Path, monkeypatch
 ) -> None:
-    from kcia.providers.events import ToolCallStart
-    from kcia.waves.validation import ValidationReport
+    from agent_builder.providers.events import ToolCallStart
+    from agent_builder.waves.validation import ValidationReport
 
     monkeypatch.setattr(
-        "kcia.waves.runner._run_wave_validation",
+        "agent_builder.waves.runner._run_wave_validation",
         lambda *args, **kwargs: None,
     )
     _write_single_profile_plan(multi_profile_repo)

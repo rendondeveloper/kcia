@@ -1,4 +1,4 @@
-"""`kcia branch reviewer` commands and PR reviewer configuration."""
+"""`agent_builder branch reviewer` commands and PR reviewer configuration."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from kcia.git.flow import (
+from agent_builder.git.flow import (
     GITFLOW,
     GitFlow,
     GitFlowConfigError,
@@ -20,7 +20,7 @@ from kcia.git.flow import (
     save_flow,
     save_base_branch,
 )
-from kcia.main import app
+from agent_builder.main import app
 
 runner = CliRunner()
 
@@ -164,7 +164,7 @@ def test_reviewer_before_init_fails(repo: Path, monkeypatch) -> None:
     monkeypatch.chdir(repo)
     result = runner.invoke(app, ["branch", "reviewer", "list"], catch_exceptions=False)
     assert result.exit_code == 1
-    assert "kcia init" in result.output
+    assert "agent_builder init" in result.output
 
 
 def test_branch_config_shows_reviewers(repo: Path, monkeypatch) -> None:

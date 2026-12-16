@@ -1,4 +1,4 @@
-# KCIA autonomous Jira cycle
+# agent_builder autonomous Jira cycle
 
 Date: 2026-09-25. Status: implemented; remote interactions covered with deterministic tests.
 Version: CLI 1.1.0 (minor: new opt-in cycle command, existing interactive work remains available).
@@ -7,12 +7,12 @@ Version: CLI 1.1.0 (minor: new opt-in cycle command, existing interactive work r
 
 Run one terminal process per repository. Each repository owns its MCP server configuration,
 Jira project scope, target branch and persisted cycle/session state. Claude CLI owns OAuth;
-KCIA does not copy credentials or provide a separate credential vault. Authenticate Claude
+agent_builder does not copy credentials or provide a separate credential vault. Authenticate Claude
 and its Atlassian MCP connection from the project before running this mode. A Claude account
 login alone does not establish Atlassian OAuth; the first Jira tool request verifies access
 and reports authentication errors before any implementation starts.
 
-Only items individually carrying `kcia` are eligible. A parent label does not authorize its
+Only items individually carrying `agent_builder` are eligible. A parent label does not authorize its
 unlabelled children. Stories/tasks with eligible subtasks select those subtasks by Jira
 priority and key. A directly discovered subtask reads its parent and siblings as context.
 An issue without subtasks runs directly. Parent status follows child progress and only closes
@@ -48,22 +48,22 @@ synchronization blocks autonomous mode.
 
 ```bash
 # Configure the target branch, enable gitflow + PR completion, and keep working.
-kcia cycle jira --base develop --loop
+agent_builder cycle jira --base develop --loop
 
 # Inspect state without changing configuration or contacting providers.
-kcia cycle jira --status
+agent_builder cycle jira --status
 
 # Resume after Ctrl-C, authentication recovery, a blocker, or a network failure.
-kcia cycle jira --loop
+agent_builder cycle jira --loop
 
 # Optional bound: stop after one merged item.
-kcia cycle jira --loop --max-items 1
+agent_builder cycle jira --loop --max-items 1
 ```
 
 `--max-items 0` (default) has no item cap. Without `--loop`, the command processes available
 work until it reaches an approval wait or an empty queue, then exits with persisted state.
 Polling defaults to 60 seconds; `--wait-seconds N` persists a positive interval. The label is
-fixed to `kcia`; the compatibility `--label` option accepts only that value.
+fixed to `agent_builder`; the compatibility `--label` option accepts only that value.
 
 The target branch must exist. Configuration writes `.ai/local/git.yaml` with gitflow and
 `on_done: pr`, plus `.ai/local/jira-autocycle.json`. The command requires local Claude,
@@ -115,7 +115,7 @@ No live Jira transitions, PR creation, merges or comment resolutions are perform
 ## Recovery and operating limits
 
 Keep the terminal process running for continuous operation. Ctrl-C preserves local state;
-resume with the same command. Resolve genuine task blockers using the existing `kcia work
+resume with the same command. Resolve genuine task blockers using the existing `agent_builder work
 answer` flow, then resume the cycle. The process does not invent answers to missing
 requirements or bypass validation to keep running.
 
@@ -146,7 +146,7 @@ behavior, including the explicit `automatic: true` setting, manual selection and
 quota-monitoring limits. Use the sport_monitor / SPRTMNTRPP example supplied by the user.
 
 The setup audit found an obsolete SSE endpoint in the MCP catalog. Align catalog, login
-hints and rendered configurations with Atlassian MCP v2 HTTP, using `?tools=all` so KCIA's
+hints and rendered configurations with Atlassian MCP v2 HTTP, using `?tools=all` so agent_builder's
 individual tool allowlist can access transitions metadata without granting generic execute
 permissions. Update renamed read tools and verify rendering and scoped write access.
 Sources: Atlassian's official setup, supported-tools and September 8, 2026 changelog.

@@ -5,7 +5,7 @@ policy:
   skill_source: "control-plane/skills/catalog.yaml"
   rules:
     - "Roles document how each agent should work; they do not trigger autonomous multi-agent execution."
-    - "kcia uses exactly two agents: planner and builder."
+    - "agent_builder uses exactly two agents: planner and builder."
 
 roles:
   - id: planner

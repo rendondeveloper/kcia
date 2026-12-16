@@ -7,9 +7,9 @@ import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
-from kcia.providers.base import AuthStatus, RunRequest
-from kcia.providers.catalog import load_catalog
-from kcia.providers.events import (
+from agent_builder.providers.base import AuthStatus, RunRequest
+from agent_builder.providers.catalog import load_catalog
+from agent_builder.providers.events import (
     FileRead,
     FileWrite,
     ProviderError,
@@ -20,7 +20,7 @@ from kcia.providers.events import (
     TurnEnd,
     UsageUpdate,
 )
-from kcia.providers.opencode import (
+from agent_builder.providers.opencode import (
     OpenCodeAdapter,
     _parse_auth_list,
     _parse_model_list,
@@ -130,7 +130,7 @@ def test_discover_models_parses_verbose_output() -> None:
     adapter = _adapter()
     with (
         patch.object(adapter, "locate", return_value="/usr/bin/opencode"),
-        patch("kcia.providers.opencode.subprocess.run", return_value=_completed(VERBOSE_MODELS)),
+        patch("agent_builder.providers.opencode.subprocess.run", return_value=_completed(VERBOSE_MODELS)),
     ):
         assert adapter.discover_models() == ["opencode/big-pickle", "opencode/hy3-free"]
         assert adapter.list_models() == ["opencode/big-pickle", "opencode/hy3-free"]
@@ -170,7 +170,7 @@ def test_check_auth_timeout_is_unknown() -> None:
     with (
         patch.object(adapter, "locate", return_value="/usr/bin/opencode"),
         patch(
-            "kcia.providers.opencode.subprocess.run",
+            "agent_builder.providers.opencode.subprocess.run",
             side_effect=subprocess.TimeoutExpired(cmd="opencode", timeout=30),
         ),
     ):
@@ -182,7 +182,7 @@ def test_account_lists_provider_names() -> None:
     stdout = "┌  Credentials\n●  anthropic\n●  openai\n"
     with (
         patch.object(adapter, "locate", return_value="/usr/bin/opencode"),
-        patch("kcia.providers.opencode.subprocess.run", return_value=_completed(stdout)),
+        patch("agent_builder.providers.opencode.subprocess.run", return_value=_completed(stdout)),
     ):
         assert adapter.account() == "anthropic, openai"
 

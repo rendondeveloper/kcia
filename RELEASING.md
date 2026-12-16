@@ -8,7 +8,7 @@ steps here.
 
 ```bash
 # 1. Bump the version in ONE place:
-#      cli/src/kcia/__init__.py     VERSION = "X.Y.Z"
+#      cli/src/agent_builder/__init__.py     VERSION = "X.Y.Z"
 #    cli/pyproject.toml derives from it (dynamic version).
 #
 #    Changed only control-plane/ ? Bump control-plane/VERSION instead.
@@ -17,7 +17,7 @@ steps here.
 
 # 3. Verify.
 .venv/bin/pytest
-.venv/bin/kcia --version
+.venv/bin/agent_builder --version
 
 # 4. Push to master.
 git add -A
@@ -36,7 +36,7 @@ That is the whole release. `master` is the version users get.
 
 ## Compatibility
 
-- **Never lower** `kcia_min_version` in `control-plane/profiles/pack.yaml`. Raise it in
+- **Never lower** `agent_builder_min_version` in `control-plane/profiles/pack.yaml`. Raise it in
   the same commit that introduces the CLI feature the pack relies on, so an old CLI
   refuses the pack with a clear message instead of failing obscurely
   (`profiles/loader.py` enforces this).

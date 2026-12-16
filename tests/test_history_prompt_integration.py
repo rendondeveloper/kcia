@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from kcia.history import index, log
-from kcia.waves.definitions import get_wave
-from kcia.waves.prompts import build_prompt
-from kcia.waves.session import Session
+from agent_builder.history import index, log
+from agent_builder.waves.definitions import get_wave
+from agent_builder.waves.prompts import build_prompt
+from agent_builder.waves.session import Session
 
 
 def _log_overflow_session(repo_root, *, title: str = "Fix layout overflow") -> log.SessionEntry:

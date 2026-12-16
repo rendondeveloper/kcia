@@ -9,16 +9,16 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from kcia.git.commit import (
+from agent_builder.git.commit import (
     NothingToCommit,
     build_message,
     infer_commit_type,
     is_plan_path,
     plan_commits,
 )
-from kcia.history import log as history_log
-from kcia.main import app
-from kcia.waves.session import Session
+from agent_builder.history import log as history_log
+from agent_builder.main import app
+from agent_builder.waves.session import Session
 
 runner = CliRunner()
 

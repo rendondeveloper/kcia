@@ -5,13 +5,13 @@ from copy import deepcopy
 import pytest
 from typer.testing import CliRunner
 
-from kcia.commands import cycle
-from kcia.commands import jira as commands
-from kcia.git.repo import GitError
-from kcia.integrations import github_reviews as github
-from kcia.integrations import jira_cycle as jira
-from kcia.main import app
-from kcia.waves.session import Session, session_path
+from agent_builder.commands import cycle
+from agent_builder.commands import jira as commands
+from agent_builder.git.repo import GitError
+from agent_builder.integrations import github_reviews as github
+from agent_builder.integrations import jira_cycle as jira
+from agent_builder.main import app
+from agent_builder.waves.session import Session, session_path
 
 
 @pytest.fixture
@@ -42,11 +42,11 @@ def item(key, labels=None, rank=0):
 
 
 def test_label_is_required_on_the_selected_child(tmp_path, monkeypatch):
-    snap = jira.Snapshot(parent=item("PR-1", ["kcia"]), complete=True,
-                         subtasks=[item("PR-2", rank=0), item("PR-3", ["kcia"], rank=2)])
+    snap = jira.Snapshot(parent=item("PR-1", ["agent_builder"]), complete=True,
+                         subtasks=[item("PR-2", rank=0), item("PR-3", ["agent_builder"], rank=2)])
     monkeypatch.setattr(jira, "fetch", lambda *a: snap)
     monkeypatch.setattr(jira, "transition", lambda *a: None)
-    selected = commands.select(tmp_path, key="PR-1", auto=True, required_label="kcia")
+    selected = commands.select(tmp_path, key="PR-1", auto=True, required_label="agent_builder")
     assert selected.task["ticket_key"] == "PR-3"
     assert selected.data["jira_autocycle"]
     assert "PR-2" in (tmp_path / ".ai/context/ticket.md").read_text()
@@ -54,9 +54,9 @@ def test_label_is_required_on_the_selected_child(tmp_path, monkeypatch):
 
 def test_labeled_parent_does_not_authorize_unlabeled_children(tmp_path, monkeypatch):
     monkeypatch.setattr(jira, "fetch", lambda *a: jira.Snapshot(
-        parent=item("PR-1", ["kcia"]), complete=True, subtasks=[item("PR-2")]))
+        parent=item("PR-1", ["agent_builder"]), complete=True, subtasks=[item("PR-2")]))
     monkeypatch.setattr(jira, "transition", lambda *a: pytest.fail("must not transition"))
-    assert commands.select(tmp_path, key="PR-1", auto=True, required_label="kcia") is None
+    assert commands.select(tmp_path, key="PR-1", auto=True, required_label="agent_builder") is None
     assert not session_path(tmp_path).exists()
 
 
@@ -64,7 +64,7 @@ def test_search_filters_label_and_project(tmp_path, monkeypatch):
     monkeypatch.setattr(jira, "settings", lambda *a: {"project_keys": ["PR"]})
     monkeypatch.setattr(jira, "request", lambda *a, **kw: {
         "complete": True, "issues": [i.model_dump() for i in [
-            item("PR-1"), item("OTHER-1", ["kcia"]), item("PR-2", ["kcia"])]]})
+            item("PR-1"), item("OTHER-1", ["agent_builder"]), item("PR-2", ["agent_builder"])]]})
     assert [i.key for i in jira.search_labeled(tmp_path)] == ["PR-2"]
 
 
@@ -122,7 +122,7 @@ def test_merge_recovery_does_not_repeat_jira_finish(session, monkeypatch):
     calls = []
     monkeypatch.setattr(commands, "finish", lambda *a: calls.append("done"))
     monkeypatch.setattr(cycle, "is_dirty", lambda *a: False)
-    monkeypatch.setattr("kcia.commands.commit._remote_name", lambda *a: "origin")
+    monkeypatch.setattr("agent_builder.commands.commit._remote_name", lambda *a: "origin")
     def fail(*args):
         if "pull" in args:
             raise GitError("network down")
@@ -297,8 +297,8 @@ def test_review_validation_failure_never_pushes_or_resolves(session, monkeypatch
 
 def test_local_jira_ignores_the_coding_fallback_pin(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from kcia.config import AgentSetting, ResolvedAgent
-    from kcia.providers.base import RunResult, ProviderCapabilities
+    from agent_builder.config import AgentSetting, ResolvedAgent
+    from agent_builder.providers.base import RunResult, ProviderCapabilities
     route = ResolvedAgent(role="planner", provider="claude", model="primary", effort=None,
                           origin="repo", active_index=1, automatic=True,
                           fallbacks=(AgentSetting(provider="cursor", model="fallback"),))
@@ -308,7 +308,7 @@ def test_local_jira_ignores_the_coding_fallback_pin(tmp_path, monkeypatch):
         supports_streaming=True, supports_sessions=False, supports_effort=False,
         supports_tool_restriction=True, supports_mcp_config=True))
     monkeypatch.setattr(jira, "get_adapter", lambda *a: adapter)
-    monkeypatch.setattr("kcia.execution.coordinator.get_adapter", lambda *a: adapter)
+    monkeypatch.setattr("agent_builder.execution.coordinator.get_adapter", lambda *a: adapter)
     monkeypatch.setattr(jira, "allowed_tools_for_role", lambda *a: [])
     monkeypatch.setattr(jira, "_mcp_config", lambda *a: tmp_path / "mcp.json")
     models = []

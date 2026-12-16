@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from kcia.providers.base import RunResult
-from kcia.waves.blocked import (
+from agent_builder.providers.base import RunResult
+from agent_builder.waves.blocked import (
     detect_blocked,
     format_premature_block_retry,
     should_honour_block,
 )
-from kcia.waves.runner import WaveBlocked, run_wave
-from kcia.waves.session import Session, context_dir, runs_dir
+from agent_builder.waves.runner import WaveBlocked, run_wave
+from agent_builder.waves.session import Session, context_dir, runs_dir
 
 
 @pytest.fixture()
@@ -185,8 +185,8 @@ def test_retry_after_an_answer_completes_the_wave(session: Session) -> None:
 
 
 def test_the_protocol_is_present_in_every_wave_prompt(melos_session) -> None:
-    from kcia.waves.definitions import load_waves
-    from kcia.waves.prompts import build_prompt
+    from agent_builder.waves.definitions import load_waves
+    from agent_builder.waves.prompts import build_prompt
 
     for wave in load_waves():
         assert "BLOCKED:" in build_prompt(wave, melos_session), wave.id

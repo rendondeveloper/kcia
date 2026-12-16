@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from kcia.providers.base import RunResult
-from kcia.waves.definitions import get_wave, load_waves
-from kcia.waves.runner import (
+from agent_builder.providers.base import RunResult
+from agent_builder.waves.definitions import get_wave, load_waves
+from agent_builder.waves.runner import (
     ApprovalRequired,
     approval_document,
     require_approval,
     run_wave,
 )
-from kcia.waves.session import Session, context_dir
+from agent_builder.waves.session import Session, context_dir
 
 
 @pytest.fixture()

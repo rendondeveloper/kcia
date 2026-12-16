@@ -1,5 +1,5 @@
-from kcia.usage import collect_usage, format_tokens
-from kcia.waves.runner import _Usage
+from agent_builder.usage import collect_usage, format_tokens
+from agent_builder.waves.runner import _Usage
 
 
 class _Result:
@@ -65,7 +65,7 @@ def test_collect_usage_sums_session_waves() -> None:
 
 
 def test_format_duration_scales_with_magnitude() -> None:
-    from kcia.usage import format_duration
+    from agent_builder.usage import format_duration
 
     assert format_duration(8.4) == "8s"
     assert format_duration(59) == "59s"
@@ -74,7 +74,7 @@ def test_format_duration_scales_with_magnitude() -> None:
 
 
 def test_collect_usage_derives_per_wave_duration() -> None:
-    from kcia.usage import collect_usage
+    from agent_builder.usage import collect_usage
 
     usage = collect_usage(
         {
@@ -97,7 +97,7 @@ def test_collect_usage_derives_per_wave_duration() -> None:
 
 
 def test_collect_usage_tolerates_unfinished_waves() -> None:
-    from kcia.usage import collect_usage
+    from agent_builder.usage import collect_usage
 
     usage = collect_usage({"understanding": {"started_at": "2026-08-07T14:18:00+00:00"}})
     assert usage.per_wave_seconds == {}

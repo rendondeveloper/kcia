@@ -9,14 +9,14 @@ from unittest.mock import patch
 
 import pytest
 
-from kcia.providers.base import AuthStatus
-from kcia.providers.catalog import load_catalog
-from kcia.providers.claude import ClaudeAdapter
-from kcia.providers.cursor import CursorAdapter
-from kcia.waves.runner import check_agents_ready
+from agent_builder.providers.base import AuthStatus
+from agent_builder.providers.catalog import load_catalog
+from agent_builder.providers.claude import ClaudeAdapter
+from agent_builder.providers.cursor import CursorAdapter
+from agent_builder.waves.runner import check_agents_ready
 
 ROOT = Path(__file__).resolve().parents[1]
-KCIA = ROOT / ".venv" / "bin" / "kcia"
+CLI_BIN = ROOT / ".venv" / "bin" / "agent_builder"
 
 
 def _completed(stdout: str = "", returncode: int = 0) -> subprocess.CompletedProcess:
@@ -43,7 +43,7 @@ def test_claude_detects_logged_out(claude: ClaudeAdapter) -> None:
     payload = json.dumps({"loggedIn": False})
     with (
         patch.object(ClaudeAdapter, "locate", return_value="/usr/bin/claude"),
-        patch("kcia.providers.claude.subprocess.run", return_value=_completed(payload)),
+        patch("agent_builder.providers.claude.subprocess.run", return_value=_completed(payload)),
     ):
         assert claude.check_auth() is AuthStatus.NOT_AUTHENTICATED
 
@@ -52,7 +52,7 @@ def test_claude_detects_logged_in(claude: ClaudeAdapter) -> None:
     payload = json.dumps({"loggedIn": True, "email": "a@b.c", "subscriptionType": "pro"})
     with (
         patch.object(ClaudeAdapter, "locate", return_value="/usr/bin/claude"),
-        patch("kcia.providers.claude.subprocess.run", return_value=_completed(payload)),
+        patch("agent_builder.providers.claude.subprocess.run", return_value=_completed(payload)),
     ):
         assert claude.check_auth() is AuthStatus.AUTHENTICATED
         assert claude.account() == "a@b.c (pro)"
@@ -61,7 +61,7 @@ def test_claude_detects_logged_in(claude: ClaudeAdapter) -> None:
 def test_claude_unparseable_status_is_unknown_not_authenticated(claude: ClaudeAdapter) -> None:
     with (
         patch.object(ClaudeAdapter, "locate", return_value="/usr/bin/claude"),
-        patch("kcia.providers.claude.subprocess.run", return_value=_completed("not json")),
+        patch("agent_builder.providers.claude.subprocess.run", return_value=_completed("not json")),
     ):
         assert claude.check_auth() is AuthStatus.UNKNOWN
 
@@ -69,13 +69,13 @@ def test_claude_unparseable_status_is_unknown_not_authenticated(claude: ClaudeAd
 def test_cursor_detects_logged_in_and_out(cursor: CursorAdapter) -> None:
     with patch.object(CursorAdapter, "locate", return_value="/usr/bin/cursor-agent"):
         with patch(
-            "kcia.providers.cursor.subprocess.run",
+            "agent_builder.providers.cursor.subprocess.run",
             return_value=_completed("✓ Logged in as a@b.c"),
         ):
             assert cursor.check_auth() is AuthStatus.AUTHENTICATED
             assert cursor.account() == "a@b.c"
         with patch(
-            "kcia.providers.cursor.subprocess.run",
+            "agent_builder.providers.cursor.subprocess.run",
             return_value=_completed("Not logged in", returncode=1),
         ):
             assert cursor.check_auth() is AuthStatus.NOT_AUTHENTICATED
@@ -85,7 +85,7 @@ def test_timeout_is_unknown_rather_than_a_crash(claude: ClaudeAdapter) -> None:
     with (
         patch.object(ClaudeAdapter, "locate", return_value="/usr/bin/claude"),
         patch(
-            "kcia.providers.claude.subprocess.run",
+            "agent_builder.providers.claude.subprocess.run",
             side_effect=subprocess.TimeoutExpired(cmd="claude", timeout=30),
         ),
     ):
@@ -93,7 +93,7 @@ def test_timeout_is_unknown_rather_than_a_crash(claude: ClaudeAdapter) -> None:
 
 
 def test_preflight_reports_missing_provider_before_any_wave_runs() -> None:
-    with patch("kcia.waves.runner.get_adapter") as get_adapter:
+    with patch("agent_builder.waves.runner.get_adapter") as get_adapter:
         get_adapter.return_value.locate.return_value = None
         problems = check_agents_ready(None)
 
@@ -105,7 +105,7 @@ def test_preflight_reports_missing_provider_before_any_wave_runs() -> None:
 
 
 def test_preflight_reports_logged_out_provider() -> None:
-    with patch("kcia.waves.runner.get_adapter") as get_adapter:
+    with patch("agent_builder.waves.runner.get_adapter") as get_adapter:
         adapter = get_adapter.return_value
         adapter.locate.return_value = "/usr/bin/claude"
         adapter.check_auth.return_value = AuthStatus.NOT_AUTHENTICATED
@@ -115,7 +115,7 @@ def test_preflight_reports_logged_out_provider() -> None:
 
 
 def test_preflight_is_silent_when_everything_is_ready() -> None:
-    with patch("kcia.waves.runner.get_adapter") as get_adapter:
+    with patch("agent_builder.waves.runner.get_adapter") as get_adapter:
         adapter = get_adapter.return_value
         adapter.locate.return_value = "/usr/bin/claude"
         adapter.check_auth.return_value = AuthStatus.AUTHENTICATED
@@ -123,7 +123,7 @@ def test_preflight_is_silent_when_everything_is_ready() -> None:
 
 
 def test_doctor_runs_and_reports_sections() -> None:
-    result = subprocess.run([str(KCIA), "doctor"], capture_output=True, text=True, cwd=ROOT)
+    result = subprocess.run([str(CLI_BIN), "doctor"], capture_output=True, text=True, cwd=ROOT)
     assert result.returncode in (0, 1)
     for section in ("Environment", "Providers", "Agents", "Repository"):
         assert section in result.stdout

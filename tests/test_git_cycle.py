@@ -1,4 +1,4 @@
-"""Work cycle: one branch until `kcia done`."""
+"""Work cycle: one branch until `agent_builder done`."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from kcia.git.autobranch import ensure_task_branch
-from kcia.git.cycle import close_cycle, is_cycle_open, load_cycle, open_cycle
-from kcia.git.flow import GITFLOW, GitFlow, save_flow
-from kcia.git.repo import current_branch
-from kcia.waves.session import TASK_CONTEXT_FILES, Session, context_dir, session_path
+from agent_builder.git.autobranch import ensure_task_branch
+from agent_builder.git.cycle import close_cycle, is_cycle_open, load_cycle, open_cycle
+from agent_builder.git.flow import GITFLOW, GitFlow, save_flow
+from agent_builder.git.repo import current_branch
+from agent_builder.waves.session import TASK_CONTEXT_FILES, Session, context_dir, session_path
 
 
 def git(repo: Path, *args: str) -> None:
@@ -78,7 +78,7 @@ def test_done_closes_cycle_and_session(repo: Path, monkeypatch) -> None:
     from git_helpers import add_origin
     from typer.testing import CliRunner
 
-    from kcia.main import app
+    from agent_builder.main import app
 
     add_origin(repo)
     git(repo, "push", "-u", "origin", "develop")
@@ -88,7 +88,7 @@ def test_done_closes_cycle_and_session(repo: Path, monkeypatch) -> None:
     (repo / "src.txt").write_text("x\n", encoding="utf-8")
 
     monkeypatch.chdir(repo)
-    monkeypatch.setattr("kcia.commands.commit.gh_available", lambda: True)
+    monkeypatch.setattr("agent_builder.commands.commit.gh_available", lambda: True)
     real_run = subprocess.run
 
     def fake_run(args, **kwargs):
@@ -98,7 +98,7 @@ def test_done_closes_cycle_and_session(repo: Path, monkeypatch) -> None:
             )
         return real_run(args, **kwargs)
 
-    monkeypatch.setattr("kcia.commands.commit.subprocess.run", fake_run)
+    monkeypatch.setattr("agent_builder.commands.commit.subprocess.run", fake_run)
 
     runner = CliRunner()
     result = runner.invoke(app, ["done", "--yes"], catch_exceptions=False)

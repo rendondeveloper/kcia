@@ -10,7 +10,7 @@
 schema_version: 1
 
 metadata:
-  owner_repo: "kcia"
+  owner_repo: "agent_builder"
   status: "active"
   scope: "central control-plane defaults"
 
@@ -170,7 +170,7 @@ Limits what the CLI or the agent may do through Git, shell, Jira, GitHub or loca
 
 - Never run `git push --force`, `git reset --hard`, or any merge.
 - Read-only git only (`status`, `diff`, `log`): branch and commit are the user's, with
-  `kcia branch start` / `kcia done`.
+  `agent_builder branch start` / `agent_builder done`.
 
 ## Shell Rules
 
@@ -360,7 +360,7 @@ and nothing else. An open question you can work around is not a blocker.
 Understand the problem and bound the scope. Do not edit repository files.
 
 
-You may ask clarifying questions; they will be delivered via `kcia work answer`.
+You may ask clarifying questions; they will be delivered via `agent_builder work answer`.
 
 
 Produce a concise problem statement, affected areas, and open questions.

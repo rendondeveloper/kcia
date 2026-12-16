@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from kcia.profiles.schema import Manifest
-from kcia.waves.plan_execution import (
+from agent_builder.profiles.schema import Manifest
+from agent_builder.waves.plan_execution import (
     ExecutionBlockError,
     execution_batches,
     parse_execution_block,
@@ -13,7 +13,7 @@ from kcia.waves.plan_execution import (
     validate_execution_against_manifest,
     validate_execution_dependencies,
 )
-from kcia.waves.plan_execution import ProfileExecution
+from agent_builder.waves.plan_execution import ProfileExecution
 
 
 def test_parse_execution_block_extracts_profiles() -> None:
@@ -197,7 +197,7 @@ def test_validate_execution_error_names_manifest_roots_and_recovery() -> None:
             _manifest(["packages/models/**"]),
         )
     assert "['packages/models/**']" in str(error.value)
-    assert "kcia work retry analysis" in str(error.value)
+    assert "agent_builder work retry analysis" in str(error.value)
 
 
 def test_validate_execution_still_rejects_unknown_profile() -> None:

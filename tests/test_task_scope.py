@@ -5,12 +5,12 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from kcia.waves.definitions import get_wave
-from kcia.waves.prompts import build_prompt_with_stats
-from kcia.waves.session import Session
+from agent_builder.waves.definitions import get_wave
+from agent_builder.waves.prompts import build_prompt_with_stats
+from agent_builder.waves.session import Session
 
 ROOT = Path(__file__).resolve().parents[1]
-KCIA = ROOT / ".venv" / "bin" / "kcia"
+CLI_BIN = ROOT / ".venv" / "bin" / "agent_builder"
 MELOS_REPO = ROOT / "tests" / "fixtures" / "repos" / "melos_mono"
 
 
@@ -18,7 +18,7 @@ def _init_scoped_session(tmp_path: Path, scope: list[str] | None = None) -> Sess
     repo = tmp_path / "melos"
     subprocess.run(["cp", "-R", str(MELOS_REPO), str(repo)], check=True)
     subprocess.run(
-        [str(KCIA), "init", "--yes", "--path", str(repo)],
+        [str(CLI_BIN), "init", "--yes", "--path", str(repo)],
         check=True,
         capture_output=True,
     )
@@ -48,7 +48,7 @@ def test_scope_reduces_tokens_vs_all_active_profiles(tmp_path: Path) -> None:
     repo = tmp_path / "melos"
     subprocess.run(["cp", "-R", str(MELOS_REPO), str(repo)], check=True)
     subprocess.run(
-        [str(KCIA), "init", "--yes", "--path", str(repo)],
+        [str(CLI_BIN), "init", "--yes", "--path", str(repo)],
         check=True,
         capture_output=True,
     )
@@ -76,7 +76,7 @@ def test_scope_missing_path_exits_before_session(tmp_path: Path) -> None:
     subprocess.run(["cp", "-R", str(MELOS_REPO), str(repo)], check=True)
     (repo / ".git").mkdir()
     result = subprocess.run(
-        [str(KCIA), "work", "demo", "--scope", "packages/missing"],
+        [str(CLI_BIN), "work", "demo", "--scope", "packages/missing"],
         capture_output=True,
         text=True,
         cwd=repo,

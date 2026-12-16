@@ -9,9 +9,9 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 
-from kcia.providers.base import AuthStatus, RunRequest
-from kcia.providers.catalog import load_catalog
-from kcia.providers.events import (
+from agent_builder.providers.base import AuthStatus, RunRequest
+from agent_builder.providers.catalog import load_catalog
+from agent_builder.providers.events import (
     FileWrite,
     ProviderError,
     TextDelta,
@@ -20,11 +20,11 @@ from kcia.providers.events import (
     TurnEnd,
     UsageUpdate,
 )
-from kcia.providers.ollama.adapter import OllamaAdapter
-from kcia.providers.ollama.client import OllamaClient
-from kcia.providers.ollama.loop import run_agent_loop
-from kcia.providers.ollama.tools import execute_tool, in_edit_scope, safe_path
-from kcia.providers.runner import call_provider, run_provider
+from agent_builder.providers.ollama.adapter import OllamaAdapter
+from agent_builder.providers.ollama.client import OllamaClient
+from agent_builder.providers.ollama.loop import run_agent_loop
+from agent_builder.providers.ollama.tools import execute_tool, in_edit_scope, safe_path
+from agent_builder.providers.runner import call_provider, run_provider
 
 
 def _adapter() -> OllamaAdapter:
@@ -303,13 +303,13 @@ def test_call_provider_respects_injected_runner() -> None:
 def test_model_in_catalog_live_provider(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from kcia.config import model_in_catalog, set_agent
+    from agent_builder.config import model_in_catalog, set_agent
 
-    config_dir = tmp_path / "config" / "kcia"
+    config_dir = tmp_path / "config" / "agent_builder"
     config_dir.mkdir(parents=True)
     config_file = config_dir / "config.yaml"
-    monkeypatch.setattr("kcia.config.GLOBAL_CONFIG_DIR", config_dir)
-    monkeypatch.setattr("kcia.config.GLOBAL_CONFIG_FILE", config_file)
+    monkeypatch.setattr("agent_builder.config.GLOBAL_CONFIG_DIR", config_dir)
+    monkeypatch.setattr("agent_builder.config.GLOBAL_CONFIG_FILE", config_file)
 
     assert model_in_catalog("ollama", "custom:7b")
     setting = set_agent("planner", "ollama", model="custom:7b", scope="global")
