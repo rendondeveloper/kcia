@@ -1661,10 +1661,10 @@ After `implementation`, agent_builder builds a validation plan:
 Each command runs **in its own profile's root**. This is the point: `flutter test` in a pure
 Dart package fails, so the test command is resolved per profile and never assumed globally.
 
-The `implementation` wave then runs a **validate → repair** loop until every step passes
-(or you interrupt with Ctrl-C / `agent_builder work abort`). There is no fixed retry cap by default;
-optional limits live in `waves.yaml` (`repair_loop.max_rounds`) and per profile
-(`validation.retry_limit`). On failure only the failing profile is re-validated; the
+The `implementation` wave then runs a **validate → repair** loop until every step passes,
+you interrupt with Ctrl-C / `agent_builder work abort`, or the wave hits **`repair_loop.max_rounds`**
+(currently **5** in `waves.yaml`). A profile may override the cap with
+`validation.retry_limit`. On failure only the failing profile is re-validated; the
 builder gets the command output (full logs under `.ai/local/validation/`) and must fix
 the code — not weaken tests. Terminal progress shows phases (`testing`, `repairing`,
 `passed`) and `agent_builder work list` records `validation: repairing (round N)` while a wave runs.

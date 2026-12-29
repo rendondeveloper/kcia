@@ -43,6 +43,7 @@ waves:
     requires: [analysis]
     validation: required
     repair_loop:
+      max_rounds: 5
       stall_warning_rounds: 3
       scope: changed
     # First wave that can touch code outside `.ai/`: the plan must be
@@ -50,7 +51,7 @@ waves:
     requires_approval: true
     approval_shows: plan.md
     description: "Implement the approved plan and validate."
-    reference_tags: [coding, testing, validation, api, data, web, accessibility]
+    reference_tags: [coding, architecture, testing, validation, api, data, web, accessibility]
     prompt_template: implementation.md.j2
 
   - id: documentation-final

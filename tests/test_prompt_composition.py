@@ -19,14 +19,15 @@ PHASE0_UNDERSTANDING_TOKENS = 2955
 # correctness) added to coding reference injected into understanding wave.
 # 2863 -> 2909: coding.md cross-ref to architecture feature layout / mapper.
 # 2909 -> 2916: product rename `kcia` → `agent_builder` in control-plane copy.
-PHASE1_UNDERSTANDING_TOKENS = 2916
+# 2916 -> 2374: compact Dart references and fewer duplicated `_dart-core` rule flags.
+PHASE1_UNDERSTANDING_TOKENS = 2374
 
 
 def test_baseline_prompt_size(melos_session) -> None:
     """Anchor the baseline. This test MUST be updated deliberately on each phase
     that reduces tokens, and its value may only go DOWN."""
     _, stats = build_prompt_with_stats(get_wave("understanding"), melos_session)
-    assert 2850 <= stats.total_tokens <= 2950
+    assert 2324 <= stats.total_tokens <= 2424
     assert stats.total_tokens <= PHASE1_UNDERSTANDING_TOKENS
 
 

@@ -5,6 +5,21 @@ entries are headed `## control-plane X.Y.Z`. See [RELEASING.md](RELEASING.md).
 
 ## Unreleased
 
+## 2.2.0 — 2026-12-29
+
+### CLI
+
+- No behavioral CLI changes; version bump tracks the builtin profile pack.
+
+### control-plane 2.2.0
+
+- Compacted `_dart-core` architecture, coding, testing, and validation references; added
+  Flutter `ui.md` guidance to `mobile-flutter` and `web-flutter`.
+- Dart `lint`/`verify` commands use `dart analyze --fatal-infos`; new rule flags for zero
+  analyzer issues and forbidding `TODO` comments and lint suppressions.
+- The implementation wave includes the architecture reference and caps repair loops at
+  five rounds (`repair_loop.max_rounds`).
+
 ## 2.1.0 — 2026-12-29
 
 ### CLI

@@ -38,7 +38,8 @@ def test_total_task_input_is_below_target(melos_session) -> None:
     # 17337 -> 17604: implementation repair section and validation.md scoped-test
     # guidance for the repair loop.
     # 17604 -> 17646: product rename `kcia` → `agent_builder` in control-plane copy.
-    assert total <= 17646
-    # Layout content exceeds phase-0; absolute cap until a trim pass elsewhere.
-    assert total <= PHASE0_TASK_TOKENS * 1.19
+    # 17646 -> 15346: compact Dart references, shared `ui.md`, fewer duplicated rule flags;
+    # implementation gained architecture but overall task prompts shrank.
+    assert total <= 15346
+    assert total <= PHASE0_TASK_TOKENS * 1.05
 

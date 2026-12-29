@@ -16,4 +16,5 @@ is mandatory — do not adapt it to match an existing divergent repo structure.
 3. Use `Spacer` for flexible empty space; `Expanded` only when the child must fill space.
 4. Prefer `Flex` spacing properties (`spacing`) over `SizedBox` between children.
 5. Add golden tests for stable screens when the team uses them.
-6. Run `fvm flutter test` and `fvm flutter analyze`.
+6. Run `verify` in the modified package (`flutter test` and `flutter analyze`, or the
+   same commands prefixed with `fvm` when `.fvmrc` or `.fvm/fvm_config.json` is present).

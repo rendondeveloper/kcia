@@ -7,3 +7,5 @@
    management solution consistently in the new feature.
 3. Validate in Chrome and at least a second browser used by the team.
 4. Measure impact on bundle size if you add heavy dependencies.
+5. Run `verify` in the modified package (`flutter test` and `flutter analyze`, or with
+   `fvm` when the repository pins an SDK version).

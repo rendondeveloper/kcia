@@ -72,7 +72,7 @@ def test_profile_show_inherits_dart_core_rules() -> None:
         cwd=ROOT,
     )
     assert result.returncode == 0
-    assert "require_freezed_over_equatable: True" in result.stdout
+    assert "require_zero_analyzer_issues: True" in result.stdout
     assert "extends: _dart-core -> mobile-flutter" in result.stdout
 
 

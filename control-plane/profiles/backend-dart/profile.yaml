@@ -26,8 +26,8 @@ detect:
 commands:
   install: "dart pub get"
   test: "dart test"
-  lint: "dart analyze"
-  verify: "dart test && dart analyze"
+  lint: "dart analyze --fatal-infos"
+  verify: "dart test && dart analyze --fatal-infos"
   build: "dart compile exe bin/server.dart"
   codegen: "dart run build_runner build --delete-conflicting-outputs"
 command_overrides:
@@ -40,8 +40,8 @@ command_overrides:
     commands:
       install: "fvm dart pub get"
       test: "fvm dart test"
-      lint: "fvm dart analyze"
-      verify: "fvm dart test && fvm dart analyze"
+      lint: "fvm dart analyze --fatal-infos"
+      verify: "fvm dart test && fvm dart analyze --fatal-infos"
       build: "fvm dart compile exe bin/server.dart"
       codegen: "fvm dart run build_runner build --delete-conflicting-outputs"
   - when: { file_exists: "melos.yaml" }

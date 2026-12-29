@@ -62,6 +62,9 @@ mobile platforms.
   is available. Otherwise, run `dart pub remove <package_name>`.
 
 ## Code Quality
+* **Profile rules:** Follow `_dart-core` references for architecture, testing (test-first,
+  100% coverage on new lines), and validation (zero analyzer issues; no `TODO` or
+  `// ignore` in code).
 * **Code structure:** Adhere to maintainable code structure and separation of
   concerns (e.g., UI logic separate from business logic).
 * **Naming conventions:** Avoid abbreviations and use meaningful, consistent,
@@ -161,8 +164,9 @@ linter:
 ```
 
 ### State Management
-* **Built-in Solutions:** Prefer Flutter's built-in state management solutions.
-  Do not use a third-party package unless explicitly requested.
+* **Follow the project:** Use whichever approach the repository already uses (Bloc, Cubit,
+  Provider, Riverpod, etc.). Do not introduce a different state package unless the plan
+  explicitly requires it.
 * **Streams:** Use `Streams` and `StreamBuilder` for handling a sequence of
   asynchronous events.
 * **Futures:** Use `Futures` and `FutureBuilder` for handling a single
@@ -339,7 +343,7 @@ linter:
   necessary, use `mockito` or `mocktail` to create mocks for dependencies. While
   code generation is common for state management (e.g., with `freezed`), try to
   avoid it for mocks.
-* **Coverage:** Aim for high test coverage.
+* **Coverage:** Cover every new or changed line; see `_dart-core` `references/testing.md`.
 
 ## Visual Design & Theming
 * **UI Design:** Build beautiful and intuitive user interfaces that follow
