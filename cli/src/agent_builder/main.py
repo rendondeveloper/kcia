@@ -15,6 +15,7 @@ from agent_builder.commands.profile import app as profile_app
 from agent_builder.commands.session import app as session_app
 from agent_builder.commands.skill import app as skill_app
 from agent_builder.commands.sync import sync
+from agent_builder.commands.e2e import app as e2e_app
 from agent_builder.commands.work import app as work_app
 
 ROOT_HELP = """agent_builder: control plane CLI for development agents
@@ -36,6 +37,7 @@ app = typer.Typer(help=ROOT_HELP, no_args_is_help=True)
 
 app.command("init", help="Initialize `.ai/` and generated adapters in the current repository.")(init)
 app.add_typer(work_app, name="work")
+app.add_typer(e2e_app, name="e2e")
 app.add_typer(agent_app, name="agent")
 app.add_typer(profile_app, name="profile")
 app.add_typer(session_app, name="session")

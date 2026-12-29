@@ -51,6 +51,7 @@ references:
   - { path: references/accessibility.md, tags: [accessibility, coding] }
   - { path: references/ui.md, tags: [coding] }
   - { path: references/flutter_ai_rules.md, tags: [style] }
+  - { path: references/maestro.md, tags: [testing] }
 workflows:
   - workflows/feature.md
   - workflows/bugfix.md
@@ -70,6 +71,10 @@ adapters:
   opencode:
     instructions:
       - ".ai/generated/profiles/mobile-flutter/**"
+e2e:
+  enabled: true
+  maestro_dir: .maestro
+  subflow_dependent_limit: 5
 validation:
   optional_commands: [build]
   scoped_commands:

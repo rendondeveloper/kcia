@@ -44,6 +44,7 @@ class ResolvedProfile:
     rules: dict[str, Any]
     adapters: dict[str, Any]
     validation: dict[str, Any]
+    e2e: dict[str, Any]
     detect: list[Any]
     ancestors: list[str] = field(default_factory=list)
 
@@ -106,6 +107,7 @@ def _merge_chain(chain: list[str], registry: ProfileRegistry) -> ResolvedProfile
     workflows: dict[str, Path] = {}
     adapters: dict[str, Any] = {}
     validation: dict[str, Any] = {}
+    e2e: dict[str, Any] = {}
     command_overrides: list[dict[str, Any]] = []
     leaf = registry.profiles[chain[-1]].spec
 
@@ -128,6 +130,7 @@ def _merge_chain(chain: list[str], registry: ProfileRegistry) -> ResolvedProfile
         validation.update(
             spec.validation.model_dump(exclude_none=True, exclude_unset=True)
         )
+        e2e.update(spec.e2e.model_dump(exclude_none=True, exclude_unset=True))
         command_overrides.extend(
             {"when": item.when, "commands": item.commands} for item in spec.command_overrides
         )
@@ -144,6 +147,7 @@ def _merge_chain(chain: list[str], registry: ProfileRegistry) -> ResolvedProfile
         rules=rules,
         adapters=adapters,
         validation=validation,
+        e2e=e2e,
         detect=list(leaf.detect),
         ancestors=chain[:-1],
     )

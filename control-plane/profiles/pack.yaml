@@ -2,7 +2,7 @@ schema_version: 1
 name: agent_builder-builtin
 version: 1.0.0
 description: "Official Dart and Python profiles for agent_builder"
-agent_builder_min_version: "2.2.0"
+agent_builder_min_version: "2.3.0"
 profiles:
   - _dart-core
   - mobile-flutter

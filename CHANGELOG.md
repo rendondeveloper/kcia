@@ -5,6 +5,21 @@ entries are headed `## control-plane X.Y.Z`. See [RELEASING.md](RELEASING.md).
 
 ## Unreleased
 
+## 2.3.0 — 2026-12-29
+
+### CLI
+
+- Maestro E2E for `mobile-flutter`: `agent_builder e2e init|run|regression`, committed
+  `.ai/e2e.yaml`, plan metadata `e2e` validation, implementation gate (3 repair rounds),
+  evidence under `.ai/local/e2e/`, and `doctor` checks when E2E is enabled.
+- `agent_builder work approve` blocks when Maestro is required but `.ai/e2e.yaml` is missing.
+- `agent_builder done` refuses stale or missing E2E evidence when the plan declares cases.
+
+### control-plane 2.3.0
+
+- `mobile-flutter` enables E2E by default (opt out via `enabled: false` in `.ai/e2e.yaml`).
+- Analysis wave documents the `e2e` metadata block; new `references/maestro.md`.
+
 ## 2.2.0 — 2026-12-29
 
 ### CLI

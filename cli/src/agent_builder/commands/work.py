@@ -40,7 +40,7 @@ from agent_builder.waves.runner import (
     retry_wave,
     run_wave,
 )
-from agent_builder.waves.session import Session, classify_input, load_manifest_raw, runs_dir
+from agent_builder.waves.session import Session, classify_input, load_manifest, load_manifest_raw, runs_dir
 
 _WORK_SUBCOMMANDS = frozenset(
     {
@@ -959,6 +959,20 @@ def work_approve(
     if gated is None:
         typer.echo("Nothing is waiting for approval.")
         raise typer.Exit(code=1)
+
+    if gated.id == "implementation":
+        from agent_builder.e2e.plan import active_profile_ids_for_plan, e2e_config_missing_error
+
+        plan_path = session.repo_root / ".ai" / "context" / "plan.md"
+        plan_text = plan_path.read_text(encoding="utf-8") if plan_path.is_file() else ""
+        profile_ids = active_profile_ids_for_plan(session.repo_root, plan_text)
+        if not profile_ids:
+            manifest = load_manifest(session.repo_root)
+            profile_ids = [entry.id for entry in manifest.profiles] if manifest else []
+        config_error = e2e_config_missing_error(session.repo_root, profile_ids)
+        if config_error:
+            typer.echo(config_error)
+            raise typer.Exit(code=1)
 
     session.approve(gated.id, note=note)
     typer.echo(f"Approved `{gated.id}`.")

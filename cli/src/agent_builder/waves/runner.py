@@ -448,6 +448,12 @@ def run_wave(
                 on_phase=on_phase,
             )
 
+        if wave_id == "implementation":
+            profile_ids = session.data.get("active_profiles") or []
+            _run_implementation_e2e_gate(
+                session, wave, profile_ids, runner, on_phase=on_phase
+            )
+
         finished_at = _now_iso()
         session.set_wave_status(
             wave_id,
@@ -541,6 +547,19 @@ def _execution_block_error(wave: WaveDefinition, session: Session, output_text: 
         validate_plan_execution(output_text, manifest)
     except ExecutionBlockError as exc:
         return f"invalid execution block in plan.md: {exc}"
+    from agent_builder.e2e.plan import (
+        PlanE2eError,
+        active_profile_ids_for_plan,
+        validate_plan_e2e_for_profiles,
+    )
+
+    try:
+        profile_ids = active_profile_ids_for_plan(session.repo_root, output_text)
+        if not profile_ids:
+            profile_ids = [entry.id for entry in manifest.profiles]
+        validate_plan_e2e_for_profiles(output_text, session.repo_root, profile_ids)
+    except PlanE2eError as exc:
+        return f"invalid e2e section in plan.md: {exc}"
     return None
 
 
@@ -1105,6 +1124,12 @@ def _run_multi_profile_wave(
         session.save()
         raise first
 
+    if wave_id == "implementation" and not any(r.status != "completed" for r in results):
+        gate_runner = provider_runner or run_provider
+        _run_implementation_e2e_gate(
+            session, wave, profile_ids, gate_runner, on_phase=on_phase
+        )
+
     any_failed = any(r.status != "completed" for r in results)
     if any_failed:
         # Keep the mixed profile state in `profile_runs`; overall is failed so
@@ -1391,6 +1416,75 @@ def _run_wave_validation(
         raise WaveCancelled(wave)
     if not report.success:
         raise RuntimeError(format_validation_failures(report))
+
+
+def _run_implementation_e2e_gate(
+    session: Session,
+    wave: WaveDefinition,
+    profile_ids: list[str],
+    runner: object,
+    *,
+    on_phase: Callable[[PhaseChange], None] | None,
+) -> None:
+    from agent_builder.e2e.devices import E2eEnvironmentError
+    from agent_builder.e2e.gate import MAX_E2E_REPAIR_ROUNDS, profiles_needing_e2e_gate, run_task_e2e_gate
+
+    targets = profiles_needing_e2e_gate(session.repo_root, profile_ids)
+    if not targets:
+        return
+
+    agent = resolve_agents(session.repo_root)[wave.agent]
+    e2e_round = 0
+    while True:
+        try:
+            for profile_id in targets:
+                if on_phase is not None:
+                    on_phase(
+                        PhaseChange(
+                            phase="testing",
+                            round=e2e_round + 1,
+                            detail=f"maestro e2e ({profile_id})",
+                            profile_id=profile_id,
+                        )
+                    )
+                run_task_e2e_gate(session.repo_root, profile_id)
+            return
+        except E2eEnvironmentError as exc:
+            raise RuntimeError(str(exc)) from exc
+        except RuntimeError as exc:
+            if e2e_round >= MAX_E2E_REPAIR_ROUNDS:
+                raise
+            e2e_round += 1
+            error_text = str(exc)
+            if on_phase is not None:
+                on_phase(
+                    PhaseChange(
+                        phase="repairing",
+                        round=e2e_round,
+                        detail="builder fixing Maestro E2E failure(s)",
+                    )
+                )
+            retry_prompt, _ = build_prompt_with_stats(
+                wave,
+                session,
+                validation_error=error_text,
+                repair_round=e2e_round,
+            )
+            _write_prompt_file(session, f"{wave.id}-e2e", e2e_round, retry_prompt)
+            manifest = load_manifest(session.repo_root)
+            if manifest is None:
+                raise
+            _run_wave_validation(
+                wave,
+                session,
+                agent,
+                _Usage(),
+                e2e_round,
+                wave.id,
+                runner,  # type: ignore[arg-type]
+                on_phase=on_phase,
+            )
+            continue
 
 
 def _now_iso() -> str:

@@ -393,6 +393,12 @@ def commit_command(
         pending = _unfinished_waves(session)
         if pending:
             typer.echo(f"warning: waves not finished yet — {', '.join(pending)}.")
+        from agent_builder.e2e.gate import assert_done_e2e_evidence
+
+        e2e_reason = assert_done_e2e_evidence(repo, session)
+        if e2e_reason:
+            typer.echo(f"Cannot close the task: {e2e_reason}")
+            raise typer.Exit(code=1)
 
     try:
         commits = plan_commits(

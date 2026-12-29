@@ -49,6 +49,12 @@ class EmptyTestSignature(BaseModel):
     output_contains: list[str] = Field(min_length=1)
 
 
+class E2eProfileConfig(BaseModel):
+    enabled: bool = False
+    maestro_dir: str = ".maestro"
+    subflow_dependent_limit: int = 5
+
+
 class ValidationConfig(BaseModel):
     required_commands: list[str] = Field(default_factory=list)
     optional_commands: list[str] = Field(default_factory=list)
@@ -97,6 +103,7 @@ class ProfileSpec(BaseModel):
     rules: dict[str, Any] = Field(default_factory=dict)
     adapters: AdapterConfig = Field(default_factory=AdapterConfig)
     validation: ValidationConfig = Field(default_factory=ValidationConfig)
+    e2e: E2eProfileConfig = Field(default_factory=E2eProfileConfig)
 
     @field_validator("references", mode="before")
     @classmethod

@@ -40,6 +40,7 @@ def test_total_task_input_is_below_target(melos_session) -> None:
     # 17604 -> 17646: product rename `kcia` → `agent_builder` in control-plane copy.
     # 17646 -> 15346: compact Dart references, shared `ui.md`, fewer duplicated rule flags;
     # implementation gained architecture but overall task prompts shrank.
-    assert total <= 15346
+    # 15346 -> 15433: analysis wave e2e metadata block; mobile profiles may load maestro.md.
+    assert total <= 15433
     assert total <= PHASE0_TASK_TOKENS * 1.05
 

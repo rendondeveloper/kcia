@@ -102,6 +102,34 @@ def _report_legacy_kcia_outputs(report: "_Report", repo: Path) -> None:
         report.line(OK, "no legacy kcia-generated outputs detected")
 
 
+def _report_maestro_e2e(report: "_Report", repo: Path) -> None:
+    from agent_builder.e2e.config import load_e2e_config
+
+    try:
+        config = load_e2e_config(repo)
+    except Exception as exc:
+        report.line(FAIL, f"e2e config: {exc}")
+        return
+    if config is None:
+        return
+    typer.echo("")
+    typer.echo("Maestro E2E")
+    maestro = shutil.which("maestro")
+    report.line(
+        OK if maestro else FAIL,
+        f"maestro {maestro or 'not found'}",
+        None if maestro else "Install from https://docs.maestro.dev",
+    )
+    java = shutil.which("java")
+    report.line(OK if java else WARN, f"java {java or 'not found'}")
+    adb = shutil.which("adb")
+    report.line(OK if adb else WARN, f"adb {adb or 'not found'}")
+    if shutil.which("xcrun"):
+        report.line(OK, "xcode cli (xcrun)")
+    else:
+        report.line(WARN, "xcode cli not found", "Needed for iOS simulator runs.")
+
+
 def _report_session_history(report: "_Report", repo: Path) -> None:
     """Whether `agent_builder session log`/`search` has anything to work with, and how."""
     history_file = repo / ".ai" / "history" / "sessions.jsonl"
@@ -215,6 +243,7 @@ def doctor() -> None:
         _report_git_flow(report, repo)
         _report_legacy_kcia_outputs(report, repo)
         _report_session_history(report, repo)
+        _report_maestro_e2e(report, repo)
 
     if repo is not None:
         entries = resolve_enabled(repo)

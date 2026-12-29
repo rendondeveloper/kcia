@@ -20,6 +20,16 @@ affected_files:
   tests: ["path/to/new_test.py"]
 acceptance_criteria:
   - One falsifiable "done" statement per line.
+e2e:
+  cases:
+    - id: short_id
+      flow: path/to/flow.yaml
+      initial_state: what the user sees before the flow
+      test_data: MAESTRO_* variables or fixtures used
+      expected_result: what the flow must assert
+  # Or, for internal-only work with no user-visible change:
+  # none:
+  #   reason: why Maestro is not needed for this task
 ```
 
 Follow with `## Description` prose, and — for auth/persistence/API/event

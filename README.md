@@ -56,6 +56,11 @@ agent_builder work show
 # 9. Review the diff, then close the task. Nothing is committed until you confirm.
 git diff
 agent_builder done
+
+# ── Flutter mobile E2E (optional) ───────────────────────────────────────────
+# For apps using the mobile-flutter profile with Maestro:
+agent_builder e2e init          # once per repo — commits `.ai/e2e.yaml`
+agent_builder e2e regression    # full suite, manual (not part of `work`)
 ```
 
 That is the whole loop. Steps 1–3 are done once ever, step 4 once per repository,
