@@ -11,6 +11,7 @@ injected into every wave.
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -116,6 +117,10 @@ def _toolchain(repo_root: Path) -> str:
 
     if (repo_root / "melos.yaml").is_file():
         notes.append("melos")
+    if (repo_root / "uv.lock").is_file():
+        notes.append("uv")
+    if (repo_root / "poetry.lock").is_file():
+        notes.append("poetry")
     return ", ".join(notes)
 
 
@@ -155,7 +160,57 @@ def _dependencies(repo_root: Path) -> list[str]:
     package_json = _read_json(repo_root / "package.json")
     if package_json:
         return list((package_json.get("dependencies") or {}).keys())
+
+    pyproject = repo_root / "pyproject.toml"
+    if pyproject.is_file():
+        return _python_dependencies(pyproject)
     return []
+
+
+def _python_dependencies(pyproject: Path) -> list[str]:
+    data = _read_toml(pyproject)
+    if not data:
+        return []
+    project = data.get("project") or {}
+    deps: list[str] = []
+    for item in project.get("dependencies") or []:
+        if isinstance(item, str):
+            name = item.split("[", 1)[0].strip()
+            if name:
+                deps.append(name)
+    optional = project.get("optional-dependencies") or {}
+    if isinstance(optional, dict):
+        for group in optional.values():
+            if not isinstance(group, list):
+                continue
+            for item in group:
+                if isinstance(item, str):
+                    name = item.split("[", 1)[0].strip()
+                    if name:
+                        deps.append(name)
+    poetry = data.get("tool", {}).get("poetry", {})
+    if isinstance(poetry, dict):
+        for section in ("dependencies", "dev-dependencies"):
+            block = poetry.get(section) or {}
+            if isinstance(block, dict):
+                deps.extend(block.keys())
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for name in deps:
+        if name not in seen:
+            seen.add(name)
+            ordered.append(name)
+    return ordered
+
+
+def _read_toml(path: Path) -> dict[str, Any] | None:
+    try:
+        if not path.is_file() or path.stat().st_size > MAX_MANIFEST_BYTES:
+            return None
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def _source_layout(repo_root: Path) -> str:

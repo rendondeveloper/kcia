@@ -404,9 +404,11 @@ def _render_verify_command(
 ) -> str:
     files = _quoted_relative_files(test_scope, cwd)
     test_part = _render_test_command(commands, test_scope, cwd)
-    lint = commands.get("lint", "dart analyze")
+    lint = commands.get("lint")
     if "&&" in template:
-        return f"{test_part} && {lint}"
+        if lint:
+            return f"{test_part} && {lint}"
+        return test_part
     return template.replace("{test_files}", files)
 
 

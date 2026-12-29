@@ -126,7 +126,10 @@ class _ReadCache:
 
     @staticmethod
     def _cache_key(path: Path) -> tuple[str, float]:
-        stat = path.stat()
+        try:
+            stat = path.stat()
+        except OSError:
+            return (str(path), -1.0)
         return (str(path), stat.st_mtime)
 
 

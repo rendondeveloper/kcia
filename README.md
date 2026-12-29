@@ -413,7 +413,7 @@ distribution copy, not a disposable checkout.
 
 ```bash
 agent_builder --version        # e.g. agent_builder 0.0.1
-agent_builder profile list     # backend-dart, mobile-flutter, web-flutter
+agent_builder profile list     # backend-dart, mobile-flutter, python, web-flutter
 ```
 
 If `profile list` is empty, the CLI cannot find `control-plane/` — you are running a

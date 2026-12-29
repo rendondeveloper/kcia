@@ -120,7 +120,9 @@ def test_builtin_pack_uses_agent_builder_min_version() -> None:
     )
     spec = PackSpec.model_validate(pack_yaml)
     assert spec.name == "agent_builder-builtin"
-    assert spec.agent_builder_min_version == "0.0.1"
+    from agent_builder import VERSION
+
+    assert spec.agent_builder_min_version == VERSION
 
 
 def test_installer_script_mentions_agent_builder_shim() -> None:

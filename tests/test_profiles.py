@@ -48,7 +48,7 @@ def test_profile_list_shows_three_concrete_profiles() -> None:
     assert result.returncode == 0
     lines = [line for line in result.stdout.strip().splitlines() if line]
     ids = {line.split("\t")[0] for line in lines}
-    assert ids == {"backend-dart", "mobile-flutter", "web-flutter"}
+    assert ids == {"backend-dart", "mobile-flutter", "python", "web-flutter"}
 
 
 def test_profile_list_all_shows_four_including_abstract() -> None:
@@ -61,7 +61,7 @@ def test_profile_list_all_shows_four_including_abstract() -> None:
     assert result.returncode == 0
     lines = [line for line in result.stdout.strip().splitlines() if line]
     ids = {line.split("\t")[0] for line in lines}
-    assert ids == {"_dart-core", "backend-dart", "mobile-flutter", "web-flutter"}
+    assert ids == {"_dart-core", "backend-dart", "mobile-flutter", "python", "web-flutter"}
 
 
 def test_profile_show_inherits_dart_core_rules() -> None:

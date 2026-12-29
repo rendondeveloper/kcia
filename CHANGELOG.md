@@ -5,6 +5,19 @@ entries are headed `## control-plane X.Y.Z`. See [RELEASING.md](RELEASING.md).
 
 ## Unreleased
 
+## 2.1.0 — 2026-12-29
+
+### CLI
+
+- Scoped `verify` no longer falls back to `dart analyze` when a profile has no `lint` command.
+- `project_index` lists Python dependencies from `pyproject.toml` and records `uv` / `poetry` toolchains.
+- Detection treats `setup.py` and `requirements.txt` as project markers; `.tox` and `.nox` are excluded from walks.
+
+### control-plane 2.1.0
+
+- New builtin profile `python` (rules, references, workflows, conditional ruff/mypy commands).
+- Builtin pack `agent_builder_min_version` raised to `2.1.0`.
+
 ## 2.0.0 — 2026-12-16
 
 ### Breaking

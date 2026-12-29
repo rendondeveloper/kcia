@@ -1,0 +1,94 @@
+schema_version: 2
+id: python
+display_name: "Python"
+description: "General Python applications and libraries (3.11+)."
+abstract: false
+extends: null
+detect:
+  - when:
+      all:
+        - file_exists: pyproject.toml
+        - any:
+            - file_contains: { file: pyproject.toml, pattern: "\\[project\\]" }
+            - file_contains: { file: pyproject.toml, pattern: "\\[tool\\.poetry\\]" }
+    confidence: high
+    evidence: "pyproject.toml with [project] or Poetry metadata"
+  - when:
+      any:
+        - file_exists: setup.py
+        - file_exists: requirements.txt
+    confidence: medium
+    evidence: "setup.py or requirements.txt"
+commands:
+  install: "python -m pip install -e ."
+  test: "python -m pytest"
+  verify: "python -m pytest"
+command_overrides:
+  - when: { file_exists: "uv.lock" }
+    commands:
+      install: "uv sync"
+      test: "uv run python -m pytest"
+      verify: "uv run python -m pytest"
+  - when: { file_exists: "poetry.lock" }
+    commands:
+      test: "poetry run python -m pytest"
+      verify: "poetry run python -m pytest"
+  - when:
+      all:
+        - file_exists: ".venv/bin/python"
+        - not: { file_exists: "uv.lock" }
+        - not: { file_exists: "poetry.lock" }
+    commands:
+      install: ".venv/bin/python -m pip install -e ."
+      test: ".venv/bin/python -m pytest"
+      verify: ".venv/bin/python -m pytest"
+  - when:
+      file_contains: { file: pyproject.toml, pattern: "\\[tool\\.ruff" }
+    commands:
+      lint: "ruff check . && ruff format --check ."
+  - when:
+      file_contains: { file: pyproject.toml, pattern: "\\[tool\\.mypy" }
+    commands:
+      typecheck: "mypy ."
+references:
+  - { path: references/coding.md, tags: [coding] }
+  - { path: references/architecture.md, tags: [architecture] }
+  - { path: references/testing.md, tags: [testing] }
+  - { path: references/validation.md, tags: [validation] }
+  - { path: references/async.md, tags: [coding] }
+  - { path: references/data.md, tags: [data] }
+  - { path: references/environment.md, tags: [validation] }
+  - { path: references/security.md, tags: [coding] }
+workflows:
+  - workflows/feature.md
+  - workflows/bugfix.md
+  - workflows/refactor.md
+  - workflows/pr-review.md
+rules:
+  require_tests_for_code_changes: true
+  forbid_secret_exposure: true
+  forbid_bare_except: true
+  forbid_print_in_production: true
+  require_type_annotations: true
+  require_pathlib_over_os_path: true
+adapters:
+  cursor:
+    globs: ["**/*.py"]
+  claude:
+    nested_file: true
+  opencode:
+    instructions:
+      - ".ai/generated/profiles/python/**"
+validation:
+  required_commands: [lint, test, typecheck, verify]
+  test_file_globs:
+    - "**/test_*.py"
+    - "**/*_test.py"
+  scoped_commands:
+    test: "python -m pytest {test_files}"
+    verify: "python -m pytest {test_files}"
+  no_tests_signature:
+    command: test
+    exit_code: 5
+    output_contains:
+      - "no tests ran"

@@ -99,7 +99,10 @@ def profile_detect(
     registry = load_registry(repo_root)
     hits = detect(repo_root, registry)
     if not hits:
-        typer.echo("No profiles detected. Add a pubspec.yaml, package.json, or run `agent_builder profile scaffold`.")
+        typer.echo(
+            "No profiles detected. Add a pubspec.yaml, package.json, pyproject.toml, "
+            "or run `agent_builder profile scaffold`."
+        )
         raise typer.Exit(code=1)
     for hit in hits:
         typer.echo(
