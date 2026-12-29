@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from kcia.config import (
+from agent_builder.config import (
     GLOBAL_CONFIG_FILE,
     add_agent_fallback,
     load_global_config,
@@ -20,10 +20,10 @@ from kcia.config import (
     swap_agents,
     unpin_agent,
 )
-from kcia.providers.base import RunRequest
-from kcia.providers.claude import ClaudeAdapter
-from kcia.providers.catalog import load_catalog
-from kcia.providers.events import (
+from agent_builder.providers.base import RunRequest
+from agent_builder.providers.claude import ClaudeAdapter
+from agent_builder.providers.catalog import load_catalog
+from agent_builder.providers.events import (
     FileRead,
     StreamState,
     TextDelta,
@@ -31,20 +31,20 @@ from kcia.providers.events import (
     TurnEnd,
     UsageUpdate,
 )
-from kcia.providers.registry import get_adapter
+from agent_builder.providers.registry import get_adapter
 
 ROOT = Path(__file__).resolve().parents[1]
-KCIA = ROOT / ".venv" / "bin" / "kcia"
+CLI_BIN = ROOT / ".venv" / "bin" / "agent_builder"
 STREAM_FIXTURE = ROOT / "tests" / "fixtures" / "providers" / "claude_stream.jsonl"
 
 
 @pytest.fixture
 def isolated_global_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    config_dir = tmp_path / "config" / "kcia"
+    config_dir = tmp_path / "config" / "agent_builder"
     config_dir.mkdir(parents=True)
     config_file = config_dir / "config.yaml"
-    monkeypatch.setattr("kcia.config.GLOBAL_CONFIG_DIR", config_dir)
-    monkeypatch.setattr("kcia.config.GLOBAL_CONFIG_FILE", config_file)
+    monkeypatch.setattr("agent_builder.config.GLOBAL_CONFIG_DIR", config_dir)
+    monkeypatch.setattr("agent_builder.config.GLOBAL_CONFIG_FILE", config_file)
     return config_file
 
 
@@ -85,8 +85,8 @@ def test_claude_build_command_disallows_edits() -> None:
 def test_cursor_parse_stream_line_fixture() -> None:
     from pathlib import Path
 
-    from kcia.providers.cursor import CursorAdapter
-    from kcia.providers.events import (
+    from agent_builder.providers.cursor import CursorAdapter
+    from agent_builder.providers.events import (
         FileRead,
         StreamState,
         TextDelta,
@@ -248,7 +248,7 @@ def test_get_adapter_unknown_provider() -> None:
 
 def test_agent_models_lists_catalog() -> None:
     result = subprocess.run(
-        [str(KCIA), "agent", "models", "claude"],
+        [str(CLI_BIN), "agent", "models", "claude"],
         capture_output=True,
         text=True,
         cwd=ROOT,
@@ -263,7 +263,7 @@ def test_agent_models_lists_catalog() -> None:
 
 def test_agent_models_json_lists_tier_and_best_for() -> None:
     result = subprocess.run(
-        [str(KCIA), "agent", "models", "claude", "--json"],
+        [str(CLI_BIN), "agent", "models", "claude", "--json"],
         capture_output=True,
         text=True,
         cwd=ROOT,
@@ -280,7 +280,7 @@ def test_agent_models_json_lists_tier_and_best_for() -> None:
 
 def test_agent_models_opencode_defaults_to_go_profile() -> None:
     result = subprocess.run(
-        [str(KCIA), "agent", "models", "opencode", "--json"],
+        [str(CLI_BIN), "agent", "models", "opencode", "--json"],
         capture_output=True,
         text=True,
         cwd=ROOT,
@@ -302,7 +302,7 @@ def test_agent_models_opencode_defaults_to_go_profile() -> None:
 
 def test_agent_models_opencode_all_keeps_non_go_catalog_entries() -> None:
     result = subprocess.run(
-        [str(KCIA), "agent", "models", "opencode", "--json", "--all"],
+        [str(CLI_BIN), "agent", "models", "opencode", "--json", "--all"],
         capture_output=True,
         text=True,
         cwd=ROOT,
@@ -316,7 +316,7 @@ def test_agent_models_opencode_all_keeps_non_go_catalog_entries() -> None:
 
 def test_agent_models_rejects_unknown_provider() -> None:
     result = subprocess.run(
-        [str(KCIA), "agent", "models", "does-not-exist"],
+        [str(CLI_BIN), "agent", "models", "does-not-exist"],
         capture_output=True,
         text=True,
         cwd=ROOT,
@@ -371,7 +371,7 @@ def test_every_catalog_default_is_one_of_its_own_models() -> None:
 
 
 def test_model_in_catalog_detects_stale_configuration() -> None:
-    from kcia.config import model_in_catalog
+    from agent_builder.config import model_in_catalog
 
     assert model_in_catalog("cursor", "composer-2.5")
     assert not model_in_catalog("cursor", "claude-sonnet-5")
@@ -379,7 +379,7 @@ def test_model_in_catalog_detects_stale_configuration() -> None:
 
 
 def test_cursor_parses_its_list_models_output() -> None:
-    from kcia.providers.cursor import _parse_model_list
+    from agent_builder.providers.cursor import _parse_model_list
 
     stdout = (
         "Available models\n"

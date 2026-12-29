@@ -8,10 +8,10 @@ from unittest.mock import patch
 import pytest
 from typer.testing import CliRunner
 
-from kcia.main import app
-from kcia.providers.base import RunResult
-from kcia.waves.runner import WaveBlocked, WaveResult, run_wave
-from kcia.waves.session import Session
+from agent_builder.main import app
+from agent_builder.providers.base import RunResult
+from agent_builder.waves.runner import WaveBlocked, WaveResult, run_wave
+from agent_builder.waves.session import Session
 
 runner = CliRunner()
 
@@ -43,7 +43,7 @@ def test_task_answer_retries_blocked_wave(git_repo: Path, monkeypatch) -> None:
     monkeypatch.chdir(git_repo)
 
     completed = WaveResult(wave_id="understanding", status="completed")
-    with patch("kcia.commands.work.retry_wave", return_value=completed) as mock_retry:
+    with patch("agent_builder.commands.work.retry_wave", return_value=completed) as mock_retry:
         result = runner.invoke(app, ["work", "answer", "The profile screen."])
 
     assert result.exit_code == 0, result.stdout
@@ -61,7 +61,7 @@ def test_task_answer_without_blocked_wave_prints_note(git_repo: Path, monkeypatc
     Session.create(git_repo, text="fix the overflow", mode="prompt")
     monkeypatch.chdir(git_repo)
 
-    with patch("kcia.commands.work.retry_wave") as mock_retry:
+    with patch("agent_builder.commands.work.retry_wave") as mock_retry:
         result = runner.invoke(app, ["work", "answer", "Extra context."])
 
     assert result.exit_code == 0, result.stdout
@@ -76,7 +76,7 @@ def test_task_answer_no_retry_preserves_record_only(git_repo: Path, monkeypatch)
     _block_understanding(git_repo)
     monkeypatch.chdir(git_repo)
 
-    with patch("kcia.commands.work.retry_wave") as mock_retry:
+    with patch("agent_builder.commands.work.retry_wave") as mock_retry:
         result = runner.invoke(
             app,
             ["work", "answer", "--no-retry", "The profile screen."],
@@ -93,7 +93,7 @@ def test_task_answer_rejects_whitespace_only_text(git_repo: Path, monkeypatch) -
     Session.create(git_repo, text="fix the overflow", mode="prompt")
     monkeypatch.chdir(git_repo)
 
-    with patch("kcia.commands.work.retry_wave") as mock_retry:
+    with patch("agent_builder.commands.work.retry_wave") as mock_retry:
         result = runner.invoke(app, ["work", "answer", "  \t\n  "])
 
     assert result.exit_code == 1, result.stdout
@@ -186,7 +186,7 @@ def test_work_retry_wires_progress_into_retry_wave(git_repo: Path, monkeypatch) 
     monkeypatch.chdir(git_repo)
 
     completed = WaveResult(wave_id="understanding", status="completed")
-    with patch("kcia.commands.work.retry_wave", return_value=completed) as mock_retry:
+    with patch("agent_builder.commands.work.retry_wave", return_value=completed) as mock_retry:
         result = runner.invoke(app, ["work", "retry"])
 
     assert result.exit_code == 0, result.stdout

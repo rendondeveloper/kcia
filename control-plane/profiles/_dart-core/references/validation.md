@@ -1,6 +1,6 @@
 # Validation
 
-## During `kcia work` (implementation wave)
+## During `agent_builder work` (implementation wave)
 
 - **Lint** runs package-wide (`dart analyze` / `flutter analyze` as configured).
 - **Test** runs only on test files this task changed or that the approved plan lists under

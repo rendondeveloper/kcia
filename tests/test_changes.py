@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from kcia.waves.changes import changed_files, filter_test_files
+from agent_builder.waves.changes import changed_files, filter_test_files
 
 
 def _init_repo(repo: Path) -> None:

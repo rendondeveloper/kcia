@@ -6,12 +6,12 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
-from kcia.config import AgentSetting, ResolvedAgent
-from kcia.execution.coordinator import ExecutionCoordinator
-from kcia.execution.models import AgentTarget, HandoffRecord
-from kcia.execution.quota import QuotaSnapshot, QuotaStore, QuotaWindow
-from kcia.execution.routing import RoutingPolicy
-from kcia.providers.base import (
+from agent_builder.config import AgentSetting, ResolvedAgent
+from agent_builder.execution.coordinator import ExecutionCoordinator
+from agent_builder.execution.models import AgentTarget, HandoffRecord
+from agent_builder.execution.quota import QuotaSnapshot, QuotaStore, QuotaWindow
+from agent_builder.execution.routing import RoutingPolicy
+from agent_builder.providers.base import (
     ProviderCapabilities,
     ProviderFailure,
     ProviderFailureKind,

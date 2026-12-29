@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from kcia.waves.definitions import get_wave, load_waves
-from kcia.waves.prompts import build_prompt, build_prompt_with_stats
+from agent_builder.waves.definitions import get_wave, load_waves
+from agent_builder.waves.prompts import build_prompt, build_prompt_with_stats
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE_FIXTURE = ROOT / "tests" / "fixtures" / "prompts" / "understanding-baseline.md"
@@ -18,7 +18,8 @@ PHASE0_UNDERSTANDING_TOKENS = 2955
 # 2538 -> 2863: _dart-core guardrails (state-manager consumption, boundary-value
 # correctness) added to coding reference injected into understanding wave.
 # 2863 -> 2909: coding.md cross-ref to architecture feature layout / mapper.
-PHASE1_UNDERSTANDING_TOKENS = 2909
+# 2909 -> 2916: product rename `kcia` → `agent_builder` in control-plane copy.
+PHASE1_UNDERSTANDING_TOKENS = 2916
 
 
 def test_baseline_prompt_size(melos_session) -> None:
@@ -80,7 +81,7 @@ def test_documentation_init_has_rules_but_no_profile_references(melos_session) -
 
 
 def test_wave_without_reference_tags_injects_all(tmp_path, melos_session) -> None:
-    from kcia.waves.definitions import WaveDefinition
+    from agent_builder.waves.definitions import WaveDefinition
 
     wave = WaveDefinition(
         id="custom",
@@ -114,7 +115,7 @@ def test_prompt_mode_statement_reaches_every_wave(melos_session) -> None:
 
 
 def test_ticket_mode_statement_does_not_repeat_the_key(melos_session) -> None:
-    from kcia.waves.session import Session
+    from agent_builder.waves.session import Session
 
     session = Session.create(
         melos_session.repo_root,
@@ -143,7 +144,7 @@ def test_blocked_protocol_differs_by_can_ask_questions(melos_session) -> None:
 
 
 def test_scope_is_stated_in_the_prompt(melos_session) -> None:
-    from kcia.waves.session import Session
+    from agent_builder.waves.session import Session
 
     session = Session.create(
         melos_session.repo_root,

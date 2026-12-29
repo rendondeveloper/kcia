@@ -6,15 +6,15 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from kcia.profiles.loader import load_registry
-from kcia.profiles.schema import Manifest
-from kcia.waves.definitions import get_wave
-from kcia.waves.prompts import build_prompt_with_stats
-from kcia.waves.repomap import build_repo_map
-from kcia.waves.session import Session
+from agent_builder.profiles.loader import load_registry
+from agent_builder.profiles.schema import Manifest
+from agent_builder.waves.definitions import get_wave
+from agent_builder.waves.prompts import build_prompt_with_stats
+from agent_builder.waves.repomap import build_repo_map
+from agent_builder.waves.session import Session
 
 ROOT = Path(__file__).resolve().parents[1]
-KCIA = ROOT / ".venv" / "bin" / "kcia"
+CLI_BIN = ROOT / ".venv" / "bin" / "agent_builder"
 MELOS = ROOT / "tests" / "fixtures" / "repos" / "melos_mono"
 DART_SERVER = ROOT / "tests" / "fixtures" / "repos" / "dart_server"
 
@@ -36,7 +36,7 @@ def test_melos_repo_map_lists_packages(melos_session) -> None:
 def test_single_package_layout(tmp_path: Path) -> None:
     repo = tmp_path / "dart"
     shutil.copytree(DART_SERVER, repo)
-    subprocess.run([str(KCIA), "init", "--yes", "--path", str(repo)], check=True, capture_output=True)
+    subprocess.run([str(CLI_BIN), "init", "--yes", "--path", str(repo)], check=True, capture_output=True)
     manifest = Manifest.model_validate(
         __import__("yaml").safe_load((repo / ".ai" / "manifest.yaml").read_text())
     )

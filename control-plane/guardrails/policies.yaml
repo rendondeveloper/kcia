@@ -1,7 +1,7 @@
 schema_version: 1
 
 metadata:
-  owner_repo: "kcia"
+  owner_repo: "agent_builder"
   status: "active"
   scope: "central control-plane defaults"
 

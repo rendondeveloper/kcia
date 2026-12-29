@@ -1,4 +1,4 @@
-"""Tests for `kcia ask` and ask prompt composition."""
+"""Tests for `agent_builder ask` and ask prompt composition."""
 
 from __future__ import annotations
 
@@ -11,20 +11,20 @@ from unittest.mock import patch
 import pytest
 from typer.testing import CliRunner
 
-from kcia.ask.conversation import AskConversation, ask_path, build_work_prompt, clear_conversation
-from kcia.ask.prompt import build_ask_prompt
-from kcia.ask.run import run_ask_turn
-from kcia.config import save_repo_agents
-from kcia.history import index, log
-from kcia.main import app
-from kcia.providers.base import (
+from agent_builder.ask.conversation import AskConversation, ask_path, build_work_prompt, clear_conversation
+from agent_builder.ask.prompt import build_ask_prompt
+from agent_builder.ask.run import run_ask_turn
+from agent_builder.config import save_repo_agents
+from agent_builder.history import index, log
+from agent_builder.main import app
+from agent_builder.providers.base import (
     ProviderCapabilities,
     ProviderFailure,
     ProviderFailureKind,
     RunRequest,
     RunResult,
 )
-from kcia.waves.session import Session
+from agent_builder.waves.session import Session
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "repos"
@@ -174,8 +174,8 @@ def test_ask_prompt_resume_omits_full_context(melos_repo: Path) -> None:
 
 
 def test_ask_cli_prints_reply(melos_repo: Path) -> None:
-    with patch("kcia.commands.ask.check_agents_ready", return_value=[]):
-        with patch("kcia.commands.ask.run_ask_turn") as mock_run:
+    with patch("agent_builder.commands.ask.check_agents_ready", return_value=[]):
+        with patch("agent_builder.commands.ask.run_ask_turn") as mock_run:
             mock_run.return_value = ("The login flow lives in auth.dart.", AskConversation())
             result = runner.invoke(app, ["ask", "how does login work?"])
     assert result.exit_code == 0, result.output
@@ -183,8 +183,8 @@ def test_ask_cli_prints_reply(melos_repo: Path) -> None:
 
 
 def test_ask_cli_reads_stdin(melos_repo: Path) -> None:
-    with patch("kcia.commands.ask.check_agents_ready", return_value=[]):
-        with patch("kcia.commands.ask.run_ask_turn") as mock_run:
+    with patch("agent_builder.commands.ask.check_agents_ready", return_value=[]):
+        with patch("agent_builder.commands.ask.run_ask_turn") as mock_run:
             mock_run.return_value = ("ok", AskConversation())
             result = runner.invoke(app, ["ask", "--stdin"], input="question from stdin\n")
     assert result.exit_code == 0, result.output
@@ -242,14 +242,14 @@ def test_ask_work_starts_task_from_conversation(melos_repo: Path) -> None:
         created.append(text)
         return Session.create(repo, text="placeholder", mode="prompt")
 
-    with patch("kcia.commands.ask._create_task", side_effect=fake_create) as mock_create:
-        with patch("kcia.commands.ask._execute") as mock_execute:
+    with patch("agent_builder.commands.ask._create_task", side_effect=fake_create) as mock_create:
+        with patch("agent_builder.commands.ask._execute") as mock_execute:
             result = runner.invoke(app, ["ask", "--work"])
 
     assert result.exit_code == 0, result.output
     mock_create.assert_called_once()
     mock_execute.assert_called_once()
-    assert "From a kcia ask conversation." in created[0]
+    assert "From a agent_builder ask conversation." in created[0]
     assert "fix the overflow on the profile screen" in created[0]
 
 
@@ -325,8 +325,8 @@ def test_ask_falls_back_on_confirmed_quota_failure(melos_repo: Path) -> None:
         return RunResult(output_text="fallback answer", session_id="oc-1")
 
     with (
-        patch("kcia.ask.run.get_adapter", side_effect=_fake_adapter),
-        patch("kcia.execution.coordinator.get_adapter", side_effect=_fake_adapter),
+        patch("agent_builder.ask.run.get_adapter", side_effect=_fake_adapter),
+        patch("agent_builder.execution.coordinator.get_adapter", side_effect=_fake_adapter),
     ):
         output, conversation = run_ask_turn(
             melos_repo,

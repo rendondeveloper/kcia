@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from kcia.git.autobranch import ensure_task_branch
-from kcia.git.cycle import is_cycle_open
-from kcia.git.flow import (
+from agent_builder.git.autobranch import ensure_task_branch
+from agent_builder.git.cycle import is_cycle_open
+from agent_builder.git.flow import (
     CURRENT_BRANCH,
     GITFLOW,
     GitFlow,
@@ -17,8 +17,8 @@ from kcia.git.flow import (
     load_flow,
     save_flow,
 )
-from kcia.git.repo import current_branch
-from kcia.waves.session import Session
+from agent_builder.git.repo import current_branch
+from agent_builder.waves.session import Session
 
 
 def git(repo: Path, *args: str) -> None:
@@ -194,13 +194,13 @@ def test_recorded_branch_without_cycle_warns_instead_of_moving_you(repo: Path) -
 
 
 def _init(repo: Path, monkeypatch, *args: str, stdin: str = "") -> str:
-    """Run `kcia init` in-process, pretending there is a terminal when input is given."""
+    """Run `agent_builder init` in-process, pretending there is a terminal when input is given."""
     from typer.testing import CliRunner
 
-    from kcia.main import app
+    from agent_builder.main import app
 
     monkeypatch.chdir(repo)
-    monkeypatch.setattr("kcia.commands.init.interactive", lambda: bool(stdin))
+    monkeypatch.setattr("agent_builder.commands.init.interactive", lambda: bool(stdin))
     result = CliRunner().invoke(app, ["init", *args], input=stdin)
     assert result.exit_code == 0, result.output
     return result.output
@@ -208,7 +208,7 @@ def _init(repo: Path, monkeypatch, *args: str, stdin: str = "") -> str:
 
 @pytest.fixture()
 def project(repo: Path) -> Path:
-    """A repo with something detectable in it, so `kcia init` gets that far."""
+    """A repo with something detectable in it, so `agent_builder init` gets that far."""
     (repo / "pubspec.yaml").write_text(
         "name: demo\nenvironment:\n  sdk: '>=3.0.0 <4.0.0'\n", encoding="utf-8"
     )
@@ -244,7 +244,7 @@ def test_flags_skip_the_dialog(project: Path, monkeypatch) -> None:
 
 def test_init_asks_on_done_after_gitflow(project: Path, monkeypatch) -> None:
     output = _init(project, monkeypatch, stdin="1\nmain\ndevelop\n2\n")
-    assert "When `kcia done` finishes" in output
+    assert "When `agent_builder done` finishes" in output
     assert load_flow(project).on_done == "merge"
 
 
@@ -279,10 +279,10 @@ def test_init_on_done_flag_is_rejected_without_gitflow(
 ) -> None:
     from typer.testing import CliRunner
 
-    from kcia.main import app
+    from agent_builder.main import app
 
     monkeypatch.chdir(project)
-    monkeypatch.setattr("kcia.commands.init.interactive", lambda: False)
+    monkeypatch.setattr("agent_builder.commands.init.interactive", lambda: False)
     result = CliRunner().invoke(app, ["init", "--no-gitflow", "--on-done", "merge"])
     assert result.exit_code == 1
     assert "only applies when git flow is on" in result.output

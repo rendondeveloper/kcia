@@ -37,7 +37,7 @@ providers:
     auth_hint: "Run `opencode auth login` and confirm with `opencode auth list`."
     # Ids reported by the authenticated `opencode models opencode-go --verbose`
     # command. The default selector is intentionally limited to the Go plan
-    # fallback profile; `kcia agent models opencode --all` exposes the rest of
+    # fallback profile; `agent_builder agent models opencode --all` exposes the rest of
     # the catalog for inspection without silently enabling it as a fallback.
     models:
       - { id: opencode-go/glm-5.3, tier: max, best_for: [planning, complex-implementation], num_ctx: 1000000, billing_profile: opencode-go, roles: [planner], profile: go }

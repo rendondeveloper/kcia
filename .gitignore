@@ -11,7 +11,7 @@ build/
 .idea/
 .vscode/
 
-# kcia local state
+# agent_builder local state
 .ai/local/
 .ai/cache/
 .ai/generated/

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from kcia.history import index, log
+from agent_builder.history import index, log
 
 
 def _entry(title: str = "Add caching layer") -> log.SessionEntry:

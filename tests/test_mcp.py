@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from kcia.mcp.catalog import load_mcp_catalog
-from kcia.mcp.config import (
+from agent_builder.mcp.catalog import load_mcp_catalog
+from agent_builder.mcp.config import (
     CURSOR_CONFIG,
     OPENCODE_CONFIG,
     render_claude_config,
@@ -18,11 +18,11 @@ from kcia.mcp.config import (
     save_enabled,
     servers_for_role,
 )
-from kcia.providers.base import RunRequest
-from kcia.providers.catalog import load_catalog
-from kcia.providers.claude import ClaudeAdapter
-from kcia.providers.cursor import CursorAdapter
-from kcia.providers.opencode import OpenCodeAdapter
+from agent_builder.providers.base import RunRequest
+from agent_builder.providers.catalog import load_catalog
+from agent_builder.providers.claude import ClaudeAdapter
+from agent_builder.providers.cursor import CursorAdapter
+from agent_builder.providers.opencode import OpenCodeAdapter
 
 
 @pytest.fixture()
@@ -133,7 +133,7 @@ def test_cursor_config_lands_in_the_repository(repo: Path) -> None:
 
 
 def test_cursor_config_is_gitignored_because_it_can_hold_headers() -> None:
-    from kcia.commands.init import GITIGNORE_ENTRIES
+    from agent_builder.commands.init import GITIGNORE_ENTRIES
 
     assert ".cursor/mcp.json" in GITIGNORE_ENTRIES
     assert "opencode.json" in GITIGNORE_ENTRIES
@@ -152,16 +152,16 @@ def test_run_wave_gives_the_planner_its_servers_and_the_builder_none(tmp_path: P
     import shutil
     import subprocess
 
-    from kcia.providers.base import RunResult
-    from kcia.waves.runner import run_wave
-    from kcia.waves.session import Session
+    from agent_builder.providers.base import RunResult
+    from agent_builder.waves.runner import run_wave
+    from agent_builder.waves.session import Session
 
     root = Path(__file__).resolve().parents[1]
     repo = tmp_path / "melos_mono"
     shutil.copytree(root / "tests" / "fixtures" / "repos" / "melos_mono", repo)
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
     subprocess.run(
-        [str(root / ".venv" / "bin" / "kcia"), "init", "--yes", "--path", str(repo)],
+        [str(root / ".venv" / "bin" / "agent_builder"), "init", "--yes", "--path", str(repo)],
         check=True,
         capture_output=True,
     )

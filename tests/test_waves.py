@@ -13,21 +13,21 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from kcia.main import app
+from agent_builder.main import app
 
-from kcia.config import save_repo_agents
-from kcia.providers.base import (
+from agent_builder.config import save_repo_agents
+from agent_builder.providers.base import (
     ProviderCapabilities,
     ProviderFailure,
     ProviderFailureKind,
     RunResult,
 )
-from kcia.waves.definitions import load_waves
-from kcia.waves.prompts import build_prompt
-from kcia.waves.runner import check_requires, run_wave
-from kcia.waves.validation import format_validation_failures
-from kcia.waves.session import Session, classify_input, session_path
-from kcia.waves.validation import (
+from agent_builder.waves.definitions import load_waves
+from agent_builder.waves.prompts import build_prompt
+from agent_builder.waves.runner import check_requires, run_wave
+from agent_builder.waves.validation import format_validation_failures
+from agent_builder.waves.session import Session, classify_input, session_path
+from agent_builder.waves.validation import (
     ValidationFailure,
     ValidationReport,
     ValidationStep,
@@ -37,7 +37,7 @@ from kcia.waves.validation import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-KCIA = ROOT / ".venv" / "bin" / "kcia"
+CLI_BIN = ROOT / ".venv" / "bin" / "agent_builder"
 MELOS_REPO = ROOT / "tests" / "fixtures" / "repos" / "melos_mono"
 runner = CliRunner()
 
@@ -83,16 +83,16 @@ def test_classify_input_handles_non_dict_integrations() -> None:
 
 
 def test_work_reports_execution_block_error_cleanly(git_repo: Path, monkeypatch) -> None:
-    from kcia.waves.plan_execution import ExecutionBlockError
+    from agent_builder.waves.plan_execution import ExecutionBlockError
 
     monkeypatch.chdir(git_repo)
     Session.create(git_repo, text="implement orders", mode="prompt")
 
     message = "Overlapping execution roots for 'mobile-flutter' and 'backend-dart'"
     with (
-        patch("kcia.commands.work.check_agents_ready", return_value=[]),
+        patch("agent_builder.commands.work.check_agents_ready", return_value=[]),
         patch(
-            "kcia.commands.work.run_wave",
+            "agent_builder.commands.work.run_wave",
             side_effect=ExecutionBlockError(message),
         ),
     ):
@@ -105,7 +105,7 @@ def test_work_reports_execution_block_error_cleanly(git_repo: Path, monkeypatch)
 
 def test_work_creates_session_json(git_repo: Path, monkeypatch) -> None:
     monkeypatch.chdir(git_repo)
-    with patch("kcia.commands.work._execute"):
+    with patch("agent_builder.commands.work._execute"):
         result = runner.invoke(app, ["work", "arregla el overflow"])
     assert result.exit_code == 0, result.stdout
     path = session_path(git_repo)
@@ -117,7 +117,7 @@ def test_work_creates_session_json(git_repo: Path, monkeypatch) -> None:
 
 def test_work_strips_prompt_whitespace_without_collapsing(git_repo: Path, monkeypatch) -> None:
     monkeypatch.chdir(git_repo)
-    with patch("kcia.commands.work._execute"):
+    with patch("agent_builder.commands.work._execute"):
         result = runner.invoke(app, ["work", "  fix   the overflow  "])
     assert result.exit_code == 0, result.stdout
     data = json.loads(session_path(git_repo).read_text(encoding="utf-8"))
@@ -127,10 +127,10 @@ def test_work_strips_prompt_whitespace_without_collapsing(git_repo: Path, monkey
 
 def test_work_reads_file(git_repo: Path, monkeypatch) -> None:
     monkeypatch.chdir(git_repo)
-    spec = "# Spec\n\n---\n\n1. Keep lists\n2. Keep `cli/src/kcia/text.py`"
+    spec = "# Spec\n\n---\n\n1. Keep lists\n2. Keep `cli/src/agent_builder/text.py`"
     path = git_repo / "spec.md"
     path.write_text(f"\n{spec}\n", encoding="utf-8")
-    with patch("kcia.commands.work._execute"):
+    with patch("agent_builder.commands.work._execute"):
         result = runner.invoke(app, ["work", "--file", str(path)])
     assert result.exit_code == 0, result.stdout
     data = json.loads(session_path(git_repo).read_text(encoding="utf-8"))
@@ -141,7 +141,7 @@ def test_work_reads_file(git_repo: Path, monkeypatch) -> None:
 def test_work_reads_stdin(git_repo: Path, monkeypatch) -> None:
     monkeypatch.chdir(git_repo)
     spec = "# Spec\n\nKeep blank lines."
-    with patch("kcia.commands.work._execute"):
+    with patch("agent_builder.commands.work._execute"):
         result = runner.invoke(app, ["work", "--stdin"], input=f"\n{spec}\n")
     assert result.exit_code == 0, result.stdout
     data = json.loads(session_path(git_repo).read_text(encoding="utf-8"))
@@ -185,7 +185,7 @@ def test_work_whitespace_only_text_continues_active_session(
 def test_work_list_shows_five_waves(git_repo: Path) -> None:
     Session.create(git_repo, text="demo task", mode="prompt")
     result = subprocess.run(
-        [str(KCIA), "work", "list"],
+        [str(CLI_BIN), "work", "list"],
         capture_output=True,
         text=True,
         cwd=git_repo,
@@ -202,7 +202,7 @@ def test_wave_run_understanding_writes_task_md(git_repo: Path) -> None:
     wave = load_waves()[0]
     session = Session.load(git_repo)
 
-    with patch("kcia.waves.runner.get_adapter") as mock_get_adapter:
+    with patch("agent_builder.waves.runner.get_adapter") as mock_get_adapter:
         adapter = mock_get_adapter.return_value
         adapter.locate.return_value = "/usr/bin/true"
         adapter.capabilities.supports_streaming = False
@@ -256,8 +256,8 @@ def test_wave_falls_back_on_confirmed_quota_failure(git_repo: Path) -> None:
         return RunResult(output_text="# Task\n\nFallback scoped work.", exit_code=0)
 
     with (
-        patch("kcia.waves.runner.get_adapter", side_effect=_fake_adapter),
-        patch("kcia.execution.coordinator.get_adapter", side_effect=_fake_adapter),
+        patch("agent_builder.waves.runner.get_adapter", side_effect=_fake_adapter),
+        patch("agent_builder.execution.coordinator.get_adapter", side_effect=_fake_adapter),
     ):
         result = run_wave(
             "understanding",
@@ -320,7 +320,7 @@ def test_validation_plan_multi_profile_melos(git_repo: Path) -> None:
         mode="prompt",
         active_profiles=["mobile-flutter", "backend-dart"],
     )
-    from kcia.profiles.schema import Manifest
+    from agent_builder.profiles.schema import Manifest
 
     plan = build_validation_plan(
         session,
@@ -362,7 +362,7 @@ def test_validation_retries_only_failed_profile() -> None:
             return self.returncode
 
     with patch(
-        "kcia.waves.validation.subprocess.Popen",
+        "agent_builder.waves.validation.subprocess.Popen",
         side_effect=[_FakeProc(code) for code in exit_codes],
     ) as mock_popen:
         report = run_validation(plan, retry_limit=2)

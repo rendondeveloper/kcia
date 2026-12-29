@@ -1,11 +1,11 @@
 schema_version: 1
-# Known MCP servers. Enable them per repository with `kcia mcp add <id>`.
+# Known MCP servers. Enable them per repository with `agent_builder mcp add <id>`.
 #
 # `roles` is the gating: which agents can see the server. It's actually enforced in
 # Claude Code, which accepts `--mcp-config` per invocation; Cursor reads a
 # global repo file, so there the declaration is informational (see README).
 #
-# kcia never stores credentials: the CLI of the provider opens the session.
+# agent_builder never stores credentials: the CLI of the provider opens the session.
 servers:
   atlassian:
     display_name: "Atlassian (Jira + Confluence)"
@@ -45,7 +45,7 @@ servers:
       Requires Atlassian Cloud; Server/Data Center is not supported.
     verify_hint: >-
       Run `claude mcp list` from this project and confirm Atlassian is connected.
-      Both Claude and KCIA must use the same URL, including ?tools=all.
+      Both Claude and agent_builder must use the same URL, including ?tools=all.
       Setup: https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/
 
   github:

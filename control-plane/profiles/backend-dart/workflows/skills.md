@@ -1,3 +1,3 @@
 # Workflow: local skills
 
-Register project skills with `kcia skill --backend --path .cursor/skills/<name>` and run them with `kcia skill --backend --<shortcut>` (for example `kcia skill --backend --deploy`).
+Register project skills with `agent_builder skill --backend --path .cursor/skills/<name>` and run them with `agent_builder skill --backend --<shortcut>` (for example `agent_builder skill --backend --deploy`).

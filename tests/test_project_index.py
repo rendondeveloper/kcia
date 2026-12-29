@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from kcia.project_index import MAX_TOKENS, _estimate_tokens, build_project_facts
+from agent_builder.project_index import MAX_TOKENS, _estimate_tokens, build_project_facts
 
 ROOT = Path(__file__).resolve().parents[1]
-KCIA = ROOT / ".venv" / "bin" / "kcia"
+CLI_BIN = ROOT / ".venv" / "bin" / "agent_builder"
 
 
 @pytest.fixture()
@@ -113,7 +113,7 @@ def test_init_writes_facts_and_preserves_later_edits(tmp_path: Path) -> None:
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
 
     result = subprocess.run(
-        [str(KCIA), "init", "--yes", "--path", str(repo)], capture_output=True, text=True
+        [str(CLI_BIN), "init", "--yes", "--path", str(repo)], capture_output=True, text=True
     )
     assert result.returncode == 0, result.stderr
 
@@ -123,12 +123,12 @@ def test_init_writes_facts_and_preserves_later_edits(tmp_path: Path) -> None:
     project.write_text(
         project.read_text(encoding="utf-8") + "\n## Domain\nHand written.\n", encoding="utf-8"
     )
-    subprocess.run([str(KCIA), "init", "--yes", "--path", str(repo)], check=True, capture_output=True)
+    subprocess.run([str(CLI_BIN), "init", "--yes", "--path", str(repo)], check=True, capture_output=True)
     assert "Hand written." in project.read_text(encoding="utf-8")
 
     # --refresh-context is the explicit opt-in to discard those edits.
     subprocess.run(
-        [str(KCIA), "init", "--yes", "--refresh-context", "--path", str(repo)],
+        [str(CLI_BIN), "init", "--yes", "--refresh-context", "--path", str(repo)],
         check=True,
         capture_output=True,
     )

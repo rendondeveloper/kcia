@@ -1,4 +1,4 @@
-"""Tests for `kcia skill` and the local skills catalog."""
+"""Tests for `agent_builder skill` and the local skills catalog."""
 
 from __future__ import annotations
 
@@ -12,23 +12,23 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from kcia.config import save_repo_agents
-from kcia.main import app
-from kcia.providers.base import (
+from agent_builder.config import save_repo_agents
+from agent_builder.main import app
+from agent_builder.providers.base import (
     ProviderCapabilities,
     ProviderFailure,
     ProviderFailureKind,
     RunRequest,
     RunResult,
 )
-from kcia.skills.catalog import load_catalog, skills_path
-from kcia.skills.result import SkillRunOutcome
-from kcia.skills.runner import build_skill_prompt, run_cataloged_skill
-from kcia.waves.session import Session, session_path
+from agent_builder.skills.catalog import load_catalog, skills_path
+from agent_builder.skills.result import SkillRunOutcome
+from agent_builder.skills.runner import build_skill_prompt, run_cataloged_skill
+from agent_builder.waves.session import Session, session_path
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "repos"
-KCIA = ROOT / ".venv" / "bin" / "kcia"
+CLI_BIN = ROOT / ".venv" / "bin" / "agent_builder"
 runner = CliRunner()
 
 
@@ -191,7 +191,7 @@ def test_run_skill_ok_exit_zero(melos_repo: Path, monkeypatch) -> None:
             output_text="Done.\nSKILL_OK: deployed\n",
         )
 
-    monkeypatch.setattr("kcia.commands.skill.run_cataloged_skill", fake_run)
+    monkeypatch.setattr("agent_builder.commands.skill.run_cataloged_skill", fake_run)
 
     result = runner.invoke(app, ["skill", "--backend", "--deploy", "--", "production"])
     assert result.exit_code == 0, result.output
@@ -207,7 +207,7 @@ def test_run_blocked_exit_two(melos_repo: Path, monkeypatch) -> None:
     )
 
     monkeypatch.setattr(
-        "kcia.commands.skill.run_cataloged_skill",
+        "agent_builder.commands.skill.run_cataloged_skill",
         lambda *args, **kwargs: SkillRunOutcome(
             exit_code=2,
             output_text="BLOCKED: need credentials\n",
@@ -227,7 +227,7 @@ def test_run_missing_skill_ok_exit_one(melos_repo: Path, monkeypatch) -> None:
     )
 
     monkeypatch.setattr(
-        "kcia.commands.skill.run_cataloged_skill",
+        "agent_builder.commands.skill.run_cataloged_skill",
         lambda *args, **kwargs: SkillRunOutcome(
             exit_code=1,
             output_text="I talked but did not confirm.\n",
@@ -250,7 +250,7 @@ def test_unique_shortcut_without_profile(melos_repo: Path, monkeypatch) -> None:
         calls.append((namespace, shortcut))
         return SkillRunOutcome(exit_code=0, output_text="SKILL_OK: ok\n")
 
-    monkeypatch.setattr("kcia.commands.skill.run_cataloged_skill", fake_run)
+    monkeypatch.setattr("agent_builder.commands.skill.run_cataloged_skill", fake_run)
 
     result = runner.invoke(app, ["skill", "--mote_kill"])
     assert result.exit_code == 0, result.output
@@ -283,7 +283,7 @@ def test_collision_without_profile_exits_one(melos_repo: Path) -> None:
     }
     skills_path(melos_repo).write_text(yaml.safe_dump(catalog), encoding="utf-8")
 
-    with patch("kcia.commands.skill.run_cataloged_skill") as fake_run:
+    with patch("agent_builder.commands.skill.run_cataloged_skill") as fake_run:
         result = runner.invoke(app, ["skill", "--shared"])
         assert result.exit_code == 1, result.output
         fake_run.assert_not_called()
@@ -300,7 +300,7 @@ def test_lock_held_refuses_run(melos_repo: Path, monkeypatch) -> None:
     session = Session.create(melos_repo, text="task", mode="prompt")
     session.acquire_lock()
 
-    with patch("kcia.commands.skill.run_cataloged_skill") as fake_run:
+    with patch("agent_builder.commands.skill.run_cataloged_skill") as fake_run:
         result = runner.invoke(app, ["skill", "--backend", "--deploy"])
         assert result.exit_code == 1, result.output
         fake_run.assert_not_called()
@@ -327,8 +327,8 @@ def test_run_calls_builder_with_progress(melos_repo: Path, monkeypatch) -> None:
         captured["extra_argv"] = extra_argv
         return SkillRunOutcome(exit_code=0, output_text="SKILL_OK: ok\n")
 
-    monkeypatch.setattr("kcia.commands.skill.run_cataloged_skill", fake_run)
-    monkeypatch.setattr("kcia.commands.skill.check_agents_ready", lambda _repo: [])
+    monkeypatch.setattr("agent_builder.commands.skill.run_cataloged_skill", fake_run)
+    monkeypatch.setattr("agent_builder.commands.skill.check_agents_ready", lambda _repo: [])
 
     result = runner.invoke(app, ["skill", "--backend", "--deploy", "staging"])
     assert result.exit_code == 0, result.output
@@ -347,7 +347,7 @@ def test_build_skill_prompt_requires_complete_result(melos_repo: Path) -> None:
 
 
 def test_format_skill_run_messages_empty_output() -> None:
-    from kcia.skills.result import format_skill_run_messages
+    from agent_builder.skills.result import format_skill_run_messages
 
     outcome = SkillRunOutcome(exit_code=1, output_text="", empty_output=True)
     lines = format_skill_run_messages("backend", "deploy", outcome)
@@ -355,7 +355,7 @@ def test_format_skill_run_messages_empty_output() -> None:
 
 
 def test_format_skill_run_messages_missing_skill_ok() -> None:
-    from kcia.skills.result import format_skill_run_messages
+    from agent_builder.skills.result import format_skill_run_messages
 
     outcome = SkillRunOutcome(
         exit_code=1,
@@ -375,7 +375,7 @@ def test_run_prints_concrete_skill_ok_line(melos_repo: Path, monkeypatch) -> Non
     )
 
     monkeypatch.setattr(
-        "kcia.commands.skill.run_cataloged_skill",
+        "agent_builder.commands.skill.run_cataloged_skill",
         lambda *args, **kwargs: SkillRunOutcome(
             exit_code=0,
             output_text=(
@@ -392,9 +392,9 @@ def test_run_prints_concrete_skill_ok_line(melos_repo: Path, monkeypatch) -> Non
 
 
 def test_run_cataloged_skill_marks_progress_failed(melos_repo: Path, monkeypatch) -> None:
-    from kcia.providers.base import RunResult
-    from kcia.skills.runner import run_cataloged_skill
-    from kcia.waves.progress import WaveProgress
+    from agent_builder.providers.base import RunResult
+    from agent_builder.skills.runner import run_cataloged_skill
+    from agent_builder.waves.progress import WaveProgress
 
     skill_file = _write_skill(melos_repo, "deploy_staging_services")
     finished: dict[str, bool] = {}
@@ -453,8 +453,8 @@ def test_run_cataloged_skill_falls_back_on_confirmed_quota_failure(
         return RunResult(output_text="Done.\nSKILL_OK: deployed fallback\n")
 
     with (
-        patch("kcia.skills.runner.get_adapter", side_effect=_fake_adapter),
-        patch("kcia.execution.coordinator.get_adapter", side_effect=_fake_adapter),
+        patch("agent_builder.skills.runner.get_adapter", side_effect=_fake_adapter),
+        patch("agent_builder.execution.coordinator.get_adapter", side_effect=_fake_adapter),
     ):
         outcome = run_cataloged_skill(
             melos_repo,

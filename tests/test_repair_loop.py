@@ -5,11 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from kcia.profiles.schema import Manifest
-from kcia.waves.definitions import RepairLoopConfig, get_wave
-from kcia.waves.repair_loop import RepairLoopOutcome, run_repair_loop
-from kcia.waves.session import Session
-from kcia.waves.validation import ValidationFailure, ValidationReport, ValidationStep
+from agent_builder.profiles.schema import Manifest
+from agent_builder.waves.definitions import RepairLoopConfig, get_wave
+from agent_builder.waves.repair_loop import RepairLoopOutcome, run_repair_loop
+from agent_builder.waves.session import Session
+from agent_builder.waves.validation import ValidationFailure, ValidationReport, ValidationStep
 
 
 def test_repair_loop_passes_without_repair(tmp_path: Path) -> None:
@@ -70,7 +70,7 @@ def test_repair_loop_retries_until_pass(tmp_path: Path) -> None:
     repair = MagicMock(return_value=object())
     from unittest.mock import patch
 
-    with patch("kcia.waves.repair_loop.run_validation", side_effect=fake_validation):
+    with patch("agent_builder.waves.repair_loop.run_validation", side_effect=fake_validation):
         outcome = run_repair_loop(
             wave=wave,
             session=session,

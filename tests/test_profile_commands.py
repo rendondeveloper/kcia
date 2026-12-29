@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from kcia.profiles.commands import resolve_commands
-from kcia.profiles.inheritance import resolve_inheritance
-from kcia.profiles.loader import load_registry
+from agent_builder.profiles.commands import resolve_commands
+from agent_builder.profiles.inheritance import resolve_inheritance
+from agent_builder.profiles.loader import load_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 

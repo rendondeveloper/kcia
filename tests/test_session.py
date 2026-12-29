@@ -3,7 +3,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from kcia.main import app
+from agent_builder.main import app
 
 runner = CliRunner()
 
@@ -32,11 +32,11 @@ def test_session_log_appends_jsonl_and_search_finds_it(tmp_path: Path, monkeypat
             "--title",
             "Add session command group",
             "--summary",
-            "Introduced kcia session log/search.",
+            "Introduced agent_builder session log/search.",
             "--decision",
             "Use SQLite FTS5 with a LIKE fallback",
             "--file",
-            "cli/src/kcia/commands/session.py:created",
+            "cli/src/agent_builder/commands/session.py:created",
         ],
     )
     assert result.exit_code == 0, result.output

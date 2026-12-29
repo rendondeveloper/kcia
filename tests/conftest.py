@@ -12,19 +12,19 @@ CLI_SRC = ROOT / "cli" / "src"
 sys.path.insert(0, str(CLI_SRC))
 sys.path.insert(0, str(ROOT / "tests"))
 
-KCIA = ROOT / ".venv" / "bin" / "kcia"
+CLI_BIN = ROOT / ".venv" / "bin" / "agent_builder"
 MELOS_FIXTURE = ROOT / "tests" / "fixtures" / "repos" / "melos_mono"
 
 
 @pytest.fixture
 def melos_session(tmp_path: Path):
     """Initialized melos_mono repo with an active prompt-mode session."""
-    from kcia.waves.session import Session
+    from agent_builder.waves.session import Session
 
     repo = tmp_path / "melos_mono"
     shutil.copytree(MELOS_FIXTURE, repo)
     result = subprocess.run(
-        [str(KCIA), "init", "--yes", "--path", str(repo)],
+        [str(CLI_BIN), "init", "--yes", "--path", str(repo)],
         capture_output=True,
         text=True,
     )

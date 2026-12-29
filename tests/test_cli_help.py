@@ -1,6 +1,6 @@
 from typer.testing import CliRunner
 
-from kcia.main import app
+from agent_builder.main import app
 
 runner = CliRunner()
 

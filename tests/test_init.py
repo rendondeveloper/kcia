@@ -5,8 +5,8 @@ from pathlib import Path
 import yaml
 from typer.testing import CliRunner
 
-from kcia.commands.init import GITIGNORE_ENTRIES
-from kcia.main import app
+from agent_builder.commands.init import GITIGNORE_ENTRIES
+from agent_builder.main import app
 
 runner = CliRunner()
 FIXTURES = Path(__file__).parent / "fixtures" / "repos"

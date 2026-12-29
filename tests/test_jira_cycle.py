@@ -3,10 +3,10 @@
 import pytest
 from typer.testing import CliRunner
 
-from kcia.commands import jira as commands
-from kcia.integrations import jira_cycle as jira
-from kcia.main import app
-from kcia.waves.session import Session, context_dir, session_path
+from agent_builder.commands import jira as commands
+from agent_builder.integrations import jira_cycle as jira
+from agent_builder.main import app
+from agent_builder.waves.session import Session, context_dir, session_path
 
 real_transition = jira.transition
 
@@ -99,13 +99,13 @@ def test_parent_waits_for_remote_completion(repo, monkeypatch):
 
 def test_noninteractive_selection_pauses_even_with_yes(repo, monkeypatch):
     monkeypatch.setattr(jira, "fetch", lambda *a: snapshot(issue("PR-2")))
-    monkeypatch.setattr("kcia.commands.work.atlassian_available", lambda *a: True)
+    monkeypatch.setattr("agent_builder.commands.work.atlassian_available", lambda *a: True)
     result = CliRunner().invoke(app, ["work", "PR-1", "--yes"])
     assert result.exit_code == 0, result.output
     assert "--subtask KEY" in result.output
     assert not session_path(repo).exists()
     executions = []
-    monkeypatch.setattr("kcia.commands.work._execute", lambda session, **kw: executions.append(session))
+    monkeypatch.setattr("agent_builder.commands.work._execute", lambda session, **kw: executions.append(session))
     result = CliRunner().invoke(app, ["work", "--subtask", "PR-2"])
     assert result.exit_code == 0, result.output
     assert executions[0].task["ticket_key"] == "PR-2"
@@ -137,7 +137,7 @@ def test_transition_verifies_result(repo, monkeypatch):
 
 
 def test_done_retries_jira_without_repeating_git(repo, monkeypatch):
-    from kcia.commands import commit
+    from agent_builder.commands import commit
     session = Session.create(repo, text="PR-2", mode="ticket", ticket_key="PR-2")
     session.data.update(jira_cycle=True, done_checkpoint={"branch": "feature/p2", "title": "PR-2", "base": "main"})
     session.save()
@@ -161,7 +161,7 @@ def test_dry_run_does_not_sync_pending_closure(repo, monkeypatch):
     session = Session.create(repo, text="PR-1", mode="ticket", ticket_key="PR-1")
     session.data["done_checkpoint"] = {"branch": "main", "title": "PR-1"}
     session.save()
-    monkeypatch.setattr("kcia.commands.commit._complete_saved_done", lambda *a: pytest.fail("side effect"))
+    monkeypatch.setattr("agent_builder.commands.commit._complete_saved_done", lambda *a: pytest.fail("side effect"))
     result = CliRunner().invoke(app, ["done", "--dry-run"])
     assert result.exit_code == 0
     assert session_path(repo).exists()
@@ -201,14 +201,14 @@ def test_labeled_search_orders_pending_issues(repo, monkeypatch):
         ],
     }
     for entry in data["issues"]:
-        entry["labels"] = ["kcia"]
+        entry["labels"] = ["agent_builder"]
     monkeypatch.setattr(jira, "request", lambda *a, **kw: data)
-    assert [item.key for item in jira.search_labeled(repo, label="kcia")] == ["PR-2", "PR-3"]
+    assert [item.key for item in jira.search_labeled(repo, label="agent_builder")] == ["PR-2", "PR-3"]
 
 
 def test_transition_tool_only_granted_to_sync(repo, monkeypatch):
     from types import SimpleNamespace
-    from kcia.providers.base import RunResult
+    from agent_builder.providers.base import RunResult
     monkeypatch.setattr(jira, "atlassian_available", lambda *a: True)
     monkeypatch.setattr(jira, "resolve_agents", lambda *a: {"planner": SimpleNamespace(provider="claude", model="test", effort=None)})
     monkeypatch.setattr(jira, "get_adapter", lambda *a: SimpleNamespace(locate=lambda: "/test/claude"))
@@ -231,8 +231,8 @@ def test_transition_tool_only_granted_to_sync(repo, monkeypatch):
 def test_jira_read_falls_back_on_confirmed_quota_failure(repo, monkeypatch):
     from types import SimpleNamespace
 
-    from kcia.config import AgentSetting
-    from kcia.providers.base import (
+    from agent_builder.config import AgentSetting
+    from agent_builder.providers.base import (
         ProviderCapabilities,
         ProviderFailure,
         ProviderFailureKind,
@@ -283,7 +283,7 @@ def test_jira_read_falls_back_on_confirmed_quota_failure(repo, monkeypatch):
     monkeypatch.setattr(jira, "atlassian_available", lambda *a: True)
     monkeypatch.setattr(jira, "resolve_agents", lambda *a: {"planner": agent})
     monkeypatch.setattr(jira, "get_adapter", fake_adapter)
-    monkeypatch.setattr("kcia.execution.coordinator.get_adapter", fake_adapter)
+    monkeypatch.setattr("agent_builder.execution.coordinator.get_adapter", fake_adapter)
     monkeypatch.setattr(jira, "allowed_tools_for_role", lambda *a: ["mcp__atlassian__getJiraIssue"])
     monkeypatch.setattr(jira, "run_provider", runner)
 
@@ -292,7 +292,7 @@ def test_jira_read_falls_back_on_confirmed_quota_failure(repo, monkeypatch):
 
 
 def test_git_steps_resume_after_a_failure(repo, monkeypatch):
-    from kcia.commands import commit
+    from agent_builder.commands import commit
     session = Session.create(repo, text="PR-2", mode="ticket", ticket_key="PR-2")
     session.data["done_checkpoint"] = {"branch": "feature/pr2", "title": "PR-2"}
     session.save()
